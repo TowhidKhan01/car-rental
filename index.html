@@ -1,0 +1,1616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FleetDesk car rental demo</title>
+<meta name="claude:search" content="An interactive demo of a car rental management app with sample data. Browse a fleet of rental cars, track registration and insurance expiry, record running costs, make bookings that cannot overlap, view receipts, and see weekly or monthly income reports. A refined business dashboard with a graphite sidebar, emerald accents and light and dark modes.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap">
+<style>
+/* FleetDesk theme — graphite + deep emerald, copper accent. Light & dark. */
+:root {
+  --font: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --display: "Manrope", "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  --bg: #f5f4f0;
+  --panel: #ffffff;
+  --sunk: #f4f3ef;
+  --hover: #f8f7f4;
+  --line: #e7e4dd;
+  --line-2: #d8d4cb;
+  --ink: #15181c;
+  --ink-2: #4a5059;
+  --ink-3: #8a9099;
+  --brand: #1d5c4d;
+  --brand-2: #24705d;
+  --brand-ink: #1d5c4d;
+  --brand-soft: #e5efeb;
+  --btn: #1a1f25;
+  --btn-ink: #ffffff;
+  --btn-hover: #2a313a;
+  --accent: #b8763a;
+  --c-income: #24705d;
+  --c-cost: #c99055;
+  --c-done: #a3a8af;
+  --grid: #ece9e3;
+  --ok: #1e7a4c;   --ok-bg: #e3f3ea;
+  --warn: #9a5b12; --warn-bg: #fbf0dc;
+  --bad: #b42318;  --bad-bg: #fdecea;
+  --info: #2c5d8f; --info-bg: #e7eff8;
+  --grey-bg: #efeee9;
+  --side: #121519;
+  --side-ink: #aab1ba;
+  --side-line: rgba(255,255,255,.07);
+  --side-hi: #7fd1b5;
+  --radius: 12px;
+  --shadow: 0 1px 0 rgba(20,22,26,.03), 0 1px 3px rgba(20,22,26,.05);
+  --shadow-lg: 0 12px 32px rgba(20,22,26,.10), 0 2px 6px rgba(20,22,26,.05);
+  --overlay: rgba(14,16,19,.48);
+  color-scheme: light;
+  font-family: var(--font);
+  font-size: 14.5px;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11", "ss01";
+}
+:root[data-theme="dark"] {
+  --bg: #0c0e11;
+  --panel: #14171b;
+  --sunk: #101317;
+  --hover: #191d22;
+  --line: #242930;
+  --line-2: #323842;
+  --ink: #eaecef;
+  --ink-2: #b5bbc3;
+  --ink-3: #7d848e;
+  --brand: #2f8f72;
+  --brand-2: #3aa383;
+  --brand-ink: #6fcaa9;
+  --brand-soft: rgba(79,190,152,.13);
+  --btn: #e9ebee;
+  --btn-ink: #111418;
+  --btn-hover: #ffffff;
+  --accent: #d79a5b;
+  --c-income: #4fb393;
+  --c-cost: #d8a066;
+  --c-done: #5d646d;
+  --grid: #20252b;
+  --ok: #5fcf95;   --ok-bg: rgba(95,207,149,.12);
+  --warn: #e6ae5c; --warn-bg: rgba(230,174,92,.13);
+  --bad: #f2867c;  --bad-bg: rgba(242,134,124,.13);
+  --info: #8db7e6; --info-bg: rgba(141,183,230,.13);
+  --grey-bg: #20242a;
+  --side: #090b0d;
+  --side-ink: #9aa1aa;
+  --side-line: rgba(255,255,255,.06);
+  --shadow: 0 1px 0 rgba(0,0,0,.25);
+  --shadow-lg: 0 16px 40px rgba(0,0,0,.5);
+  --overlay: rgba(0,0,0,.62);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); transition: background .2s; }
+a { color: var(--brand-ink); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+h1, h2, h3 { margin: 0; font-family: var(--display); letter-spacing: -.015em; }
+h1 { font-size: 24px; font-weight: 800; }
+h2 { font-size: 15.5px; font-weight: 700; }
+h3 { font-family: var(--font); font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3); font-weight: 600; }
+.num { font-variant-numeric: tabular-nums; }
+.muted { color: var(--ink-3); }
+.small { font-size: 12.5px; }
+.right { text-align: right; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.spacer { flex: 1; }
+.hidden { display: none !important; }
+code { background: var(--sunk); padding: 1px 5px; border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ---------- layout ---------- */
+.shell { display: grid; grid-template-columns: 236px 1fr; min-height: 100vh; }
+.side { background: var(--side); color: var(--side-ink); padding: 20px 14px; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; border-right: 1px solid var(--side-line); }
+.brand { display: flex; align-items: center; gap: 11px; padding: 2px 8px 22px; margin-bottom: 10px; border-bottom: 1px solid var(--side-line); color: #fff; }
+.brand img { width: 36px; height: 36px; object-fit: contain; background: #fff; border-radius: 9px; padding: 3px; }
+.brand .mark { width: 36px; height: 36px; border-radius: 9px; background: linear-gradient(145deg, #2f8f72, #164a3e); display: grid; place-items: center; font-family: var(--display); font-weight: 800; font-size: 16px; box-shadow: inset 0 1px 0 rgba(255,255,255,.18); }
+.brand b { display: block; font-family: var(--display); font-size: 14.5px; line-height: 1.25; letter-spacing: -.01em; }
+.brand span { font-size: 11.5px; color: #6f7781; }
+.nav a { position: relative; display: flex; align-items: center; gap: 11px; padding: 9px 12px; border-radius: 8px; color: var(--side-ink); font-weight: 500; margin-bottom: 2px; font-size: 14px; }
+.nav a:hover { background: rgba(255,255,255,.045); text-decoration: none; color: #fff; }
+.nav a.on { background: rgba(255,255,255,.075); color: #fff; }
+.nav a.on::before { content: ""; position: absolute; left: -14px; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: var(--side-hi); }
+.nav a.on svg { color: var(--side-hi); }
+.nav svg { width: 18px; height: 18px; flex: none; }
+.side .me { margin-top: auto; padding: 14px 10px 0; border-top: 1px solid var(--side-line); font-size: 13px; }
+.side .me b { color: #fff; display: block; font-weight: 600; }
+.side .me .role { color: #6f7781; font-size: 12px; }
+.me-actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.side .me button { background: transparent; color: var(--side-ink); border: 1px solid rgba(255,255,255,.12); font-weight: 500; }
+.side .me button:hover { color: #fff; border-color: rgba(255,255,255,.25); }
+.theme-btn span { font-size: 12.5px; }
+.main { padding: 30px 36px 80px; max-width: 1340px; width: 100%; }
+.page-head { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; flex-wrap: wrap; }
+.page-head .sub { color: var(--ink-3); margin-top: 4px; font-size: 13.5px; }
+
+/* ---------- surfaces ---------- */
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.card.pad { padding: 20px; }
+.card-head { display: flex; align-items: center; gap: 10px; padding: 15px 20px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.card-body { padding: 18px 20px; }
+.grid { display: grid; gap: 16px; }
+.g2 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+.g3 { grid-template-columns: repeat(3, minmax(0,1fr)); }
+.g4 { grid-template-columns: repeat(4, minmax(0,1fr)); }
+.kpi { padding: 18px 20px; position: relative; overflow: hidden; }
+.kpi .l { font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3); font-weight: 600; }
+.kpi .v { font-family: var(--display); font-size: 28px; font-weight: 800; margin-top: 8px; font-variant-numeric: tabular-nums; letter-spacing: -.025em; line-height: 1.1; }
+.kpi .s { font-size: 12.5px; color: var(--ink-3); margin-top: 4px; }
+.kpi.neg .v { color: var(--bad); }
+
+/* ---------- controls ---------- */
+button, .btn { font: inherit; font-size: 13.5px; border: 1px solid var(--line-2); background: var(--panel); color: var(--ink); padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; transition: background .12s, border-color .12s, color .12s; }
+button:hover, .btn:hover { border-color: var(--ink-3); text-decoration: none; }
+button:focus-visible, .btn:focus-visible, a:focus-visible { outline: 2px solid var(--brand-2); outline-offset: 2px; }
+button.primary, .btn.primary { background: var(--btn); color: var(--btn-ink); border-color: var(--btn); }
+button.primary:hover, .btn.primary:hover { background: var(--btn-hover); border-color: var(--btn-hover); }
+button.danger { color: var(--bad); }
+button.danger.solid { background: var(--bad); color: #fff; border-color: var(--bad); }
+button.ghost { border-color: transparent; background: transparent; }
+button.ghost:hover { background: var(--hover); }
+button.sm, .btn.sm { padding: 5px 11px; font-size: 12.5px; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+label { display: block; font-size: 12.5px; font-weight: 600; color: var(--ink-2); margin-bottom: 5px; }
+input, select, textarea { font: inherit; width: 100%; padding: 9px 11px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--panel); color: var(--ink); transition: border-color .12s, box-shadow .12s; }
+input::placeholder, textarea::placeholder { color: var(--ink-3); }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--brand-2); box-shadow: 0 0 0 3px var(--brand-soft); }
+input[type=file] { padding: 7px; background: var(--sunk); }
+textarea { min-height: 72px; resize: vertical; }
+.field { margin-bottom: 13px; }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 0 14px; }
+.form-grid.three { grid-template-columns: repeat(3, minmax(0,1fr)); }
+.form-grid .full { grid-column: 1 / -1; }
+fieldset { border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 16px 4px; margin: 0 0 14px; background: var(--sunk); }
+legend { font-family: var(--display); font-weight: 700; font-size: 13px; padding: 0 6px; color: var(--ink); }
+.check { display: flex; align-items: center; gap: 9px; font-weight: 500; color: var(--ink-2); }
+.check input { width: auto; accent-color: var(--brand-2); }
+.search { max-width: 290px; }
+
+/* ---------- tables ---------- */
+table.t { width: 100%; border-collapse: collapse; }
+.t th { text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-3); font-weight: 600; padding: 11px 16px; border-bottom: 1px solid var(--line); background: var(--sunk); }
+.t td { padding: 12px 16px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.t tr:last-child td { border-bottom: none; }
+.t tr.click { cursor: pointer; }
+.t tr.click:hover td { background: var(--hover); }
+.t tfoot td { font-weight: 700; background: var(--sunk); border-top: 1px solid var(--line); }
+.t td.num, .t td.right, .t th.right { white-space: nowrap; }
+.t td:first-child b { white-space: nowrap; }
+.empty { padding: 38px; text-align: center; color: var(--ink-3); }
+
+/* ---------- pills ---------- */
+.pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; white-space: nowrap; line-height: 1.6; }
+.pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .85; }
+.pill.ok { background: var(--ok-bg); color: var(--ok); }
+.pill.warn { background: var(--warn-bg); color: var(--warn); }
+.pill.bad { background: var(--bad-bg); color: var(--bad); }
+.pill.info { background: var(--info-bg); color: var(--info); }
+.pill.grey { background: var(--grey-bg); color: var(--ink-2); }
+
+/* ---------- fleet ---------- */
+.fleet { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
+.car-card { overflow: hidden; cursor: pointer; transition: transform .15s, box-shadow .15s, border-color .15s; }
+.car-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); border-color: var(--line-2); }
+.car-photo { aspect-ratio: 16/9; background: linear-gradient(160deg, var(--sunk), var(--grey-bg)); display: grid; place-items: center; color: var(--ink-3); position: relative; }
+.car-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+:root[data-theme="dark"] .car-photo img { filter: brightness(.82) saturate(.92); }
+.car-photo .st { position: absolute; top: 12px; left: 12px; }
+.car-photo .st .pill { box-shadow: 0 1px 3px rgba(0,0,0,.12); background: var(--panel); }
+.plate { display: inline-block; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-weight: 700; letter-spacing: .1em; background: #fdfdfb; color: #111; border: 1.5px solid #222; border-radius: 4px; padding: 1px 7px; font-size: 12.5px; white-space: nowrap; box-shadow: inset 0 -1px 0 rgba(0,0,0,.08); }
+.plate small { font-size: 9px; letter-spacing: .05em; margin-left: 5px; opacity: .6; }
+.car-card .body { padding: 16px 18px 14px; }
+.car-card .title { font-family: var(--display); font-weight: 700; font-size: 15.5px; letter-spacing: -.01em; }
+.car-card .row { flex-wrap: nowrap; align-items: flex-start; margin-bottom: 6px; }
+.stats3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.stats3 div { font-size: 11.5px; color: var(--ink-3); }
+.stats3 b { display: block; font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums; font-family: var(--display); }
+.badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+
+/* ---------- car detail ---------- */
+.hero { display: grid; grid-template-columns: 380px 1fr; gap: 18px; margin-bottom: 18px; }
+.hero .car-photo { border-radius: var(--radius); aspect-ratio: 16/10; overflow: hidden; border: 1px solid var(--line); }
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px 20px; }
+.facts div span { display: block; font-size: 11px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .07em; margin-bottom: 2px; }
+.facts div b { font-weight: 600; }
+.exp-box { border-radius: var(--radius); padding: 18px 20px; border: 1px solid var(--line); background: var(--panel); position: relative; overflow: hidden; box-shadow: var(--shadow); }
+.exp-box::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--line-2); }
+.exp-box.ok::before { background: var(--ok); }
+.exp-box.warn::before { background: var(--warn); }
+.exp-box.bad::before { background: var(--bad); }
+.exp-box .big { font-family: var(--display); font-size: 20px; font-weight: 800; margin: 6px 0; letter-spacing: -.015em; }
+.bar-list div { display: grid; grid-template-columns: 120px 1fr 90px; gap: 12px; align-items: center; margin: 9px 0; font-size: 13px; }
+.bar-list .b { height: 7px; border-radius: 4px; background: var(--sunk); overflow: hidden; }
+.bar-list .b i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--brand), var(--brand-2)); }
+
+/* ---------- schedule ---------- */
+.sched { overflow-x: auto; }
+.sched table { border-collapse: separate; border-spacing: 0; min-width: 100%; }
+.sched th, .sched td { border-bottom: 1px solid var(--line); border-right: 1px solid var(--grid); height: 50px; padding: 0; }
+.sched th { font-size: 11px; color: var(--ink-3); font-weight: 600; text-align: center; min-width: 44px; background: var(--sunk); height: 44px; line-height: 1.35; }
+.sched th.today { color: var(--brand-ink); background: var(--brand-soft); }
+.sched th.we { color: var(--ink-3); }
+.sched td.carcol, .sched th.carcol { position: sticky; left: 0; background: var(--panel); z-index: 2; min-width: 200px; padding: 0 14px; text-align: left; border-right: 1px solid var(--line); }
+.sched th.carcol { background: var(--sunk); }
+.sched td.carcol a { color: var(--ink); font-size: 13px; }
+.sched td.cell { position: relative; cursor: pointer; }
+.sched td.cell:hover { background: var(--brand-soft); }
+.sched td.cell.we { background: var(--sunk); }
+.sched .bk { position: absolute; top: 9px; bottom: 9px; left: 0; z-index: 1; border-radius: 7px; background: var(--brand); color: #fff; font-size: 11.5px; font-weight: 600; padding: 0 9px; display: flex; align-items: center; overflow: hidden; white-space: nowrap; box-shadow: 0 1px 2px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.12); cursor: pointer; }
+.sched .bk.active { background: var(--accent); }
+.sched .bk.completed { background: var(--c-done); }
+
+/* ---------- modal ---------- */
+.modal-bg { position: fixed; inset: 0; background: var(--overlay); backdrop-filter: blur(3px); display: flex; align-items: flex-start; justify-content: center; padding: 44px 16px; z-index: 50; overflow-y: auto; animation: fade .15s ease-out; }
+.modal { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; width: 100%; max-width: 720px; box-shadow: var(--shadow-lg); animation: rise .18s ease-out; }
+.modal.wide { max-width: 960px; }
+.modal.narrow { max-width: 460px; }
+.modal-head { display: flex; align-items: center; gap: 10px; padding: 18px 22px; border-bottom: 1px solid var(--line); }
+.modal-head h2 { flex: 1; font-size: 17px; display: flex; align-items: center; gap: 10px; }
+.modal-body { padding: 20px 22px; }
+.modal-foot { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; padding: 14px 22px; border-top: 1px solid var(--line); background: var(--sunk); border-radius: 0 0 16px 16px; }
+.x { border: none; background: none; font-size: 22px; line-height: 1; padding: 4px 8px; color: var(--ink-3); }
+@keyframes fade { from { opacity: 0; } }
+@keyframes rise { from { transform: translateY(10px); opacity: 0; } }
+
+/* ---------- booking form ---------- */
+.car-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 8px; max-height: 270px; overflow-y: auto; padding: 2px; margin-bottom: 4px; }
+.car-opt { border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px; cursor: pointer; font-size: 13px; background: var(--panel); transition: border-color .12s; }
+.car-opt:hover { border-color: var(--brand-2); }
+.car-opt.sel { border-color: var(--brand-2); background: var(--brand-soft); box-shadow: 0 0 0 1px var(--brand-2); }
+.car-opt.busy { opacity: .55; cursor: not-allowed; background: var(--sunk); }
+.car-opt .c { color: var(--bad); font-size: 11.5px; margin-top: 4px; }
+.summary { background: var(--sunk); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+.summary .line { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; font-size: 13.5px; }
+.summary .tot { font-family: var(--display); font-weight: 800; font-size: 18px; border-top: 1px solid var(--line-2); margin-top: 6px; padding-top: 9px; }
+.seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 9px; overflow: hidden; background: var(--panel); padding: 2px; gap: 2px; }
+.seg button { border: none; border-radius: 7px; padding: 6px 13px; background: transparent; color: var(--ink-2); }
+.seg button:hover { background: var(--hover); }
+.seg button.on { background: var(--btn); color: var(--btn-ink); }
+.alert { padding: 11px 14px; border-radius: 10px; margin-bottom: 12px; font-size: 13.5px; border: 1px solid transparent; }
+.alert.bad { background: var(--bad-bg); color: var(--bad); }
+.alert.warn { background: var(--warn-bg); color: var(--warn); }
+.alert.info { background: var(--info-bg); color: var(--info); }
+
+/* ---------- chart ---------- */
+.chart svg { width: 100%; height: 250px; display: block; }
+.legend { display: flex; gap: 16px; font-size: 12.5px; color: var(--ink-2); flex-wrap: wrap; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+/* ---------- toasts ---------- */
+#toasts { position: fixed; right: 20px; bottom: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 100; }
+.toast { background: #1a1f25; color: #fff; padding: 12px 16px; border-radius: 10px; box-shadow: var(--shadow-lg); max-width: 420px; font-size: 13.5px; animation: rise .2s ease-out; border-left: 3px solid #7fd1b5; }
+.toast.bad { border-left-color: #f2867c; }
+.toast.ok { border-left-color: #5fcf95; }
+
+/* ---------- login ---------- */
+.login { min-height: 100vh; display: grid; place-items: center; background: radial-gradient(900px 500px at 15% 0%, rgba(47,143,114,.35), transparent 60%), radial-gradient(700px 500px at 100% 100%, rgba(184,118,58,.18), transparent 60%), #0e1114; padding: 20px; }
+.login .card { width: 100%; max-width: 390px; padding: 34px 32px; box-shadow: 0 30px 80px rgba(0,0,0,.45); }
+.login .logo { width: 52px; height: 52px; border-radius: 12px; background: linear-gradient(145deg, #2f8f72, #164a3e); color: #fff; display: grid; place-items: center; font-family: var(--display); font-weight: 800; font-size: 22px; margin-bottom: 18px; overflow: hidden; }
+.login .logo img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+.login button.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+.login button.primary:hover { background: var(--brand-2); }
+
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 18px; flex-wrap: wrap; }
+.tabs a { padding: 10px 14px; font-weight: 600; color: var(--ink-3); border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; }
+.tabs a:hover { color: var(--ink); text-decoration: none; }
+.tabs a.on { color: var(--ink); border-color: var(--brand-2); text-decoration: none; }
+
+/* ---------- responsive ---------- */
+.mobile-top { display: none; }
+@media (max-width: 900px) {
+  .shell { grid-template-columns: 1fr; }
+  .side { position: fixed; left: 0; top: 0; z-index: 40; width: 250px; transform: translateX(-100%); transition: transform .2s; }
+  .side.open { transform: none; box-shadow: 0 0 40px rgba(0,0,0,.4); }
+  .mobile-top { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: var(--side); color: #fff; position: sticky; top: 0; z-index: 30; font-family: var(--display); }
+  .mobile-top button { background: transparent; color: #fff; border-color: rgba(255,255,255,.2); }
+  .main { padding: 20px 14px 90px; }
+  .g4 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .g3, .g2, .hero, .form-grid, .form-grid.three { grid-template-columns: 1fr; }
+  .facts { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .t th, .t td { padding: 10px 11px; }
+  .hide-m { display: none; }
+  .kpi .v { font-size: 22px; }
+}
+@media print {
+  :root { --bg: #fff; }
+  .side, .mobile-top, .page-head button, .no-print, .demo-pill { display: none !important; }
+  .shell { display: block; }
+  .main { padding: 0; }
+  .card { box-shadow: none; }
+}
+
+
+.demo-pill{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;
+background:#15191e;color:#c4cad2;padding:7px 8px 7px 18px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.3);font-size:12.5px;max-width:calc(100vw - 24px);border:1px solid rgba(255,255,255,.08)}
+.demo-pill b{color:#fff}.demo-pill .seg{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.1)}
+.demo-pill .seg button{color:#c4cad2;padding:5px 12px;font-size:12px}.demo-pill .seg button:hover{background:rgba(255,255,255,.06)}
+.demo-pill .seg button.on{background:#7fd1b5;color:#0e1114}
+@media(max-width:700px){.demo-pill span.t{display:none}}
+
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal-root"></div>
+<div id="toasts"></div>
+<div class="demo-pill"><span class="t"><b>Live demo</b> · sample data · resets on reload · emails are simulated</span>
+ <div class="seg" id="as"><button data-r="owner" class="on">Owner view</button><button data-r="agent">Agent view</button></div></div>
+<script>
+/* In-browser stand-in for the FleetDesk server, so the real UI runs as a live demo.
+   Data lives in memory and resets when the page reloads. */
+(() => {
+'use strict';
+const pad = (n) => String(n).padStart(2, '0');
+const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const todayStr = () => ymd(new Date());
+const nowLocal = () => { const d = new Date(); return `${todayStr()}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const addDaysD = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d; };
+const daysBetween = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000);
+const utcStamp = () => new Date().toISOString().slice(0, 19).replace('T', ' ');
+const num = (v, d = 0) => (v === '' || v == null || isNaN(Number(v)) ? d : Number(v));
+const str = (v) => (v == null || v === '' ? null : String(v).trim());
+const dateOrNull = (v) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+class HttpError extends Error { constructor(s, m) { super(m); this.status = s; } }
+const bad = (m) => new HttpError(400, m);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = (n) => '$' + Number(n || 0).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtDT = (s) => (s ? new Date(s).toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
+const fmtD = (s) => (s ? new Date(s + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
+
+// ---------- sample car pictures (drawn, no photos) ----------
+function carPic(body, colour, kind) {
+  const W = 640, H = 360;
+  const shapes = {
+    hatch: 'M90 250 L110 190 Q130 150 190 140 L260 100 Q300 88 380 90 L450 95 Q500 110 520 160 L560 180 Q580 190 580 220 L580 250 Z',
+    suv: 'M80 255 L85 180 Q95 140 160 130 L230 85 Q260 72 400 72 L470 78 Q510 90 530 140 L565 160 Q585 172 585 210 L585 255 Z',
+    van: 'M70 258 L70 120 Q72 80 120 78 L470 78 Q500 80 520 110 L570 170 Q590 185 590 215 L590 258 Z',
+    ute: 'M70 255 L70 160 L300 160 L310 100 Q320 80 360 80 L440 82 Q480 90 500 140 L560 160 Q585 170 585 210 L585 255 Z',
+  };
+  const win = {
+    hatch: '<path d="M215 145 L270 110 Q300 100 340 100 L345 145 Z M360 145 L358 100 L440 104 Q478 116 492 145 Z" fill="#cfe3ef" opacity=".9"/>',
+    suv: '<path d="M190 135 L240 95 Q262 86 320 86 L322 135 Z M338 135 L338 86 L455 88 Q490 96 505 135 Z" fill="#cfe3ef" opacity=".9"/>',
+    van: '<path d="M95 95 h90 v55 h-90z M200 95 h90 v55 h-90z M305 95 h90 v55 h-90z M410 95 h55 q30 0 50 35 l15 20 h-120z" fill="#cfe3ef" opacity=".9"/>',
+    ute: '<path d="M325 150 L332 102 Q338 92 360 92 L370 150 Z M384 150 L382 92 L438 94 Q470 104 484 150 Z" fill="#cfe3ef" opacity=".9"/>',
+  };
+  const wheel = (x) => `<g><circle cx="${x}" cy="258" r="42" fill="#1b1f22"/><circle cx="${x}" cy="258" r="22" fill="#c9cfd3"/><circle cx="${x}" cy="258" r="7" fill="#7b858b"/></g>`;
+  const [wx1, wx2] = body === 'van' ? [160, 490] : [170, 480];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}">
+  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${kind[0]}"/><stop offset="1" stop-color="${kind[1]}"/></linearGradient>
+  <linearGradient id="sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient></defs>
+  <rect width="${W}" height="${H}" fill="url(#sky)"/><rect y="285" width="${W}" height="75" fill="#00000014"/>
+  <ellipse cx="330" cy="300" rx="270" ry="14" fill="#0000002a"/>
+  <path d="${shapes[body]}" fill="${colour}"/><path d="${shapes[body]}" fill="url(#sh)"/>${win[body]}
+  <rect x="${body === 'van' ? 560 : 550}" y="190" width="26" height="12" rx="4" fill="#fff6c8"/><rect x="72" y="200" width="16" height="12" rx="3" fill="#d33"/>
+  ${wheel(wx1)}${wheel(wx2)}</svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+// ---------- in-memory database ----------
+const DB = { settings: {}, users: [], cars: [], expenses: [], customers: [], bookings: [], email_log: [], reminder_log: new Set(), ids: {} };
+const nextId = (t) => (DB.ids[t] = (DB.ids[t] || 0) + 1);
+let me = null;
+
+function seed() {
+  Object.assign(DB.settings, { company_name: 'Derwent Car Rentals', abn: '51 824 753 556', phone: '03 6200 1234', email: 'bookings@derwentcars.com.au', website: 'derwentcars.com.au',
+    address: '12 Macquarie St, Hobart TAS 7000', logo: '', currency: 'AUD', gst_registered: '1', reminder_days: '15', reminder_email: '',
+    booking_terms: 'Driver must hold a valid licence. Fuel to be returned at the same level. Bond refunded after inspection. Late returns charged at the daily rate.' });
+  DB.users.push({ id: nextId('users'), name: 'Owner', email: 'owner@fleetdesk.local', pw: 'changeme123', role: 'owner', active: 1, created_at: utcStamp() });
+  DB.users.push({ id: nextId('users'), name: 'Sam Agent', email: 'agent@fleetdesk.local', pw: 'agent123', role: 'agent', active: 1, created_at: utcStamp() });
+  let s = 7; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const skies = [['#efeee9', '#dedbd3'], ['#ecebe5', '#d9d5cb'], ['#eeede8', '#dcd9d1'], ['#edece6', '#dad7ce'], ['#efeee8', '#dddad2'], ['#ecebe6', '#d8d5cc']];
+  const cars = [
+    ['Toyota', 'Corolla Ascent Sport', 2022, 'White', 'G45KT', 'TAS', 'Automatic', 'Petrol', 5, 69, 300, 10, 'RACT Insurance', 'Comprehensive', 1180, 296, 'hatch', '#f4f5f6'],
+    ['Mazda', 'CX-5 Maxx', 2023, 'Soul Red', 'H12MZ', 'TAS', 'Automatic', 'Petrol', 5, 89, 400, 120, 'Allianz', 'Rental fleet policy', 1460, 296, 'suv', '#a3162a'],
+    ['Hyundai', 'i30 Active', 2021, 'Silver', 'F88HY', 'TAS', 'Automatic', 'Petrol', 5, 59, 300, 6, 'RACT Insurance', 'Comprehensive', 1050, 296, 'hatch', '#b9c0c6'],
+    ['Toyota', 'HiAce Commuter', 2020, 'White', 'BUS12', 'TAS', 'Automatic', 'Diesel', 12, 149, 800, 200, 'QBE', 'Rental fleet policy', 2380, 520, 'van', '#eef0f1'],
+    ['Kia', 'Sportage S', 2024, 'Grey', 'CKS24A', 'NSW', 'Automatic', 'Petrol', 5, 95, 400, 34, 'NRMA', 'Comprehensive', 1620, 410, 'suv', '#5b6268'],
+    ['Mitsubishi', 'Triton GLX', 2021, 'Blue', 'E77TR', 'TAS', 'Manual', 'Diesel', 5, 109, 500, -3, 'Allianz', 'Rental fleet policy', 1710, 380, 'ute', '#24508f'],
+  ];
+  const carIds = cars.map((c, i) => {
+    const id = nextId('cars');
+    DB.cars.push({ id, make: c[0], model: c[1], year: c[2], colour: c[3], rego: c[4], state: c[5], vin: null, seats: c[8], transmission: c[6], fuel: c[7],
+      odometer: 20000 + Math.round(rnd() * 60000), daily_rate: c[9], bond: c[10], status: 'available', rego_expiry: ymd(addDaysD(c[11])), rego_fee: c[15],
+      insurer: c[12], policy_no: 'POL-' + (48210 + i * 37), insurance_type: c[13], insurance_expiry: ymd(addDaysD(i === 2 ? 12 : 60 + i * 40)), insurance_premium: c[14],
+      photo: carPic(c[16], c[17], skies[i]), notes: null, created_at: utcStamp() });
+    const ex = (type, amount, date, description) => DB.expenses.push({ id: nextId('expenses'), car_id: id, type, amount, date, description, created_at: utcStamp() });
+    ex('Registration', c[15], ymd(addDaysD(c[11] - 365)), 'Annual registration');
+    ex('Insurance', c[14], ymd(addDaysD(-200 + i * 20)), c[12] + ' annual premium');
+    for (let k = 0; k < 2; k++) ex('Service', 280 + Math.round(rnd() * 300), ymd(addDaysD(-170 + k * 90 + i * 5)), 'Logbook service');
+    if (i % 2) ex('Tyres', 640 + Math.round(rnd() * 200), ymd(addDaysD(-75 - i * 7)), 'Two new tyres + alignment');
+    if (i === 3) ex('Repairs', 1140, ymd(addDaysD(-40)), 'Rear bumper repair');
+    ex('Cleaning', 90, ymd(addDaysD(-15 - i)), 'Detailing');
+    return id;
+  });
+  const custs = [['Emma Wilson', 'emma.wilson@example.com', '0412 555 101', 'TAS'], ['Liam Chen', 'liam.chen@example.com', '0423 555 202', 'VIC'],
+    ['Olivia Brown', 'olivia.b@example.com', '0434 555 303', 'NSW'], ['Noah Patel', 'noah.patel@example.com', '0445 555 404', 'TAS'],
+    ['Ava Thompson', 'ava.t@example.com', '0456 555 505', 'QLD'], ['Jack Nguyen', 'jack.nguyen@example.com', '0467 555 606', 'TAS'],
+    ['Mia Robinson', 'mia.r@example.com', '0478 555 707', 'SA'], ['Lucas Martin', 'lucas.m@example.com', '0489 555 808', 'WA']];
+  const custIds = custs.map((c, i) => { const id = nextId('customers'); DB.customers.push({ id, name: c[0], email: c[1], phone: c[2], licence_no: String(10483920 + i * 7731), licence_state: c[3], licence_expiry: ymd(addDaysD(300 + i * 90)), address: `${10 + i} Example St, Hobart TAS`, notes: null, created_at: utcStamp() }); return id; });
+  const [owner, agent] = DB.users;
+  carIds.forEach((carId, ci) => {
+    let day = -175 + Math.floor(rnd() * 10);
+    while (day < 40) {
+      const len = 1 + Math.floor(rnd() * 6);
+      const sd = addDaysD(day), ed = addDaysD(day + len);
+      const rate = cars[ci][9], extras = rnd() < 0.3 ? 15 * len : 0, total = rate * len + extras;
+      const hr = 9 + Math.floor(rnd() * 3);
+      const st = `${ymd(sd)}T${pad(hr)}:00`, en = `${ymd(ed)}T${pad(hr)}:00`;
+      const n = nowLocal();
+      const status = en < n ? 'completed' : st <= n ? 'active' : 'confirmed';
+      const cancelled = rnd() < 0.06;
+      const paid = status !== 'confirmed' ? total : rnd() < 0.5 ? Math.round(total * 0.3) : 0;
+      const by = rnd() < 0.55 ? owner : agent;
+      const id = nextId('bookings');
+      DB.bookings.push({ id, ref: `BK-${sd.getFullYear()}-${pad(id).padStart(4, '0')}`, car_id: carId, customer_id: custIds[Math.floor(rnd() * custIds.length)], start_at: st, end_at: en,
+        days: len, daily_rate: rate, extras, discount: 0, total, bond: cars[ci][10], amount_paid: paid, payment_status: paid >= total ? 'paid' : paid ? 'partial' : 'unpaid',
+        status: cancelled ? 'cancelled' : status, pickup_location: rnd() < 0.4 ? 'Hobart Airport' : 'Macquarie St depot', notes: null,
+        booked_by_id: by.id, booked_by_name: by.name, booked_by_role: by.role, created_at: utcStamp() });
+      day += len + 1 + Math.floor(rnd() * 9);
+    }
+  });
+  me = { id: owner.id, name: owner.name, email: owner.email, role: owner.role };
+}
+
+// ---------- shared logic (mirrors the real server) ----------
+const REGO_LINKS = {
+  TAS: 'https://www.transport.tas.gov.au/registration/renew_check_or_cancel/registration_status', NSW: 'https://free-rego-check.service.nsw.gov.au/',
+  VIC: 'https://www.vicroads.vic.gov.au/registration/buy-sell-or-transfer-a-vehicle/check-vehicle-registration/vehicle-registration-enquiry',
+  QLD: 'https://www.service.transport.qld.gov.au/checkrego/application/TermAndConditions.xhtml', SA: 'https://www.ezyreg.sa.gov.au/s/registration-enquiry',
+  WA: 'https://online.transport.wa.gov.au/webExternal/registration/', ACT: 'https://rego.act.gov.au/regosoawicket/public/reg/FindRegistrationPage', NT: 'https://nt.gov.au/driving/registration/rego-check',
+};
+const live = (b) => b.status !== 'cancelled';
+const sum = (arr, f) => arr.reduce((a, x) => a + f(x), 0);
+const carById = (id) => DB.cars.find((c) => c.id == id);
+const custById = (id) => DB.customers.find((c) => c.id == id);
+function carStats(c) {
+  const bs = DB.bookings.filter((b) => b.car_id === c.id && live(b)), n = nowLocal();
+  const cur = DB.bookings.find((b) => b.car_id === c.id && !['cancelled', 'completed'].includes(b.status) && b.start_at <= n && b.end_at > n);
+  const nexts = bs.filter((b) => b.start_at > n).map((b) => b.start_at).sort();
+  return { ...c, bookings_count: bs.length, customers_count: new Set(bs.map((b) => b.customer_id)).size, income: sum(bs, (b) => b.total),
+    expenses: sum(DB.expenses.filter((e) => e.car_id === c.id), (e) => e.amount), on_hire_booking_id: cur?.id || null, next_booking_at: nexts[0] || null };
+}
+function bookingFull(b) {
+  const c = carById(b.car_id), cu = custById(b.customer_id);
+  return { ...b, make: c.make, model: c.model, year: c.year, colour: c.colour, rego: c.rego, state: c.state, photo: c.photo,
+    customer_name: cu.name, customer_email: cu.email, customer_phone: cu.phone, licence_no: cu.licence_no, licence_state: cu.licence_state };
+}
+function findClash(carId, start, end, exclude = 0) {
+  const b = DB.bookings.filter((b) => b.car_id == carId && live(b) && b.id != exclude && b.start_at < end && b.end_at > start).sort((a, b) => (a.start_at < b.start_at ? -1 : 1))[0];
+  return b ? { id: b.id, ref: b.ref, start_at: b.start_at, end_at: b.end_at, customer_name: custById(b.customer_id).name } : null;
+}
+const fmtShort = (s) => new Date(s).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const normDT = (v) => { if (!v || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v)) throw bad('Invalid date/time'); return v.slice(0, 16); };
+function dueItems() {
+  const days = Number(DB.settings.reminder_days || 15), t = todayStr(), items = [];
+  for (const c of DB.cars.filter((c) => c.status !== 'retired'))
+    for (const [kind, f] of [['rego', 'rego_expiry'], ['insurance', 'insurance_expiry']]) {
+      if (!c[f]) continue;
+      const left = daysBetween(t, c[f]);
+      if (left <= days) items.push({ car_id: c.id, make: c.make, model: c.model, rego: c.rego, state: c.state, insurer: c.insurer, kind, expiry: c[f], daysLeft: left });
+    }
+  return items.sort((a, b) => a.daysLeft - b.daysLeft);
+}
+
+// receipt + reminder email (same layout as the real app's emails)
+function receiptHtml(b, s) {
+  const gst = s.gst_registered === '1' ? b.total / 11 : 0, rental = b.days * b.daily_rate, balance = Math.max(0, b.total - (b.amount_paid || 0));
+  const logo = s.logo ? `<img src="${s.logo}" alt="" style="max-height:64px;max-width:200px;display:block;margin-bottom:8px">` : '';
+  const contact = [s.phone && `Ph: ${esc(s.phone)}`, s.email && esc(s.email), s.website && esc(s.website)].filter(Boolean).join(' &middot; ');
+  const row = (l, v, bold) => `<tr><td style="padding:6px 0;color:#555">${l}</td><td style="padding:6px 0;text-align:right;${bold ? 'font-weight:700' : ''}">${v}</td></tr>`;
+  return `<!doctype html><html><body style="margin:0;background:#f4f5f7;font-family:Segoe UI,Helvetica,Arial,sans-serif;color:#1d2430"><div style="max-width:640px;margin:0 auto;padding:24px">
+ <div style="background:#fff;border-radius:10px;padding:28px;border:1px solid #e3e6ea">
+  <table width="100%" style="border-collapse:collapse"><tr><td style="vertical-align:top">${logo}<div style="font-size:20px;font-weight:700">${esc(s.company_name)}</div>
+   ${s.abn ? `<div style="font-size:13px;color:#555">ABN ${esc(s.abn)}</div>` : ''}${s.address ? `<div style="font-size:13px;color:#555">${esc(s.address)}</div>` : ''}${contact ? `<div style="font-size:13px;color:#555">${contact}</div>` : ''}</td>
+   <td style="vertical-align:top;text-align:right"><div style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#888">${s.gst_registered === '1' ? 'Tax invoice / ' : ''}Booking confirmation</div>
+   <div style="font-size:18px;font-weight:700;margin-top:4px">${esc(b.ref)}</div><div style="font-size:13px;color:#555">Issued ${fmtD(String(b.created_at).slice(0, 10))}</div>
+   <div style="display:inline-block;margin-top:6px;padding:2px 10px;border-radius:12px;font-size:12px;background:${b.status === 'cancelled' ? '#fde2e1;color:#9b1c1c' : '#def7e7;color:#146c2e'}">${esc(b.status)}</div></td></tr></table>
+  <hr style="border:none;border-top:1px solid #e3e6ea;margin:20px 0">
+  <table width="100%" style="border-collapse:collapse;font-size:14px"><tr><td style="vertical-align:top;width:50%;padding-right:12px"><div style="font-size:12px;text-transform:uppercase;color:#888;margin-bottom:4px">Customer</div>
+   <div style="font-weight:600">${esc(b.customer_name)}</div>${b.customer_email ? `<div>${esc(b.customer_email)}</div>` : ''}${b.customer_phone ? `<div>${esc(b.customer_phone)}</div>` : ''}${b.licence_no ? `<div style="color:#555">Licence: ${esc(b.licence_no)} ${esc(b.licence_state || '')}</div>` : ''}</td>
+   <td style="vertical-align:top;width:50%"><div style="font-size:12px;text-transform:uppercase;color:#888;margin-bottom:4px">Vehicle</div><div style="font-weight:600">${esc(b.year || '')} ${esc(b.make)} ${esc(b.model)}</div><div>Rego ${esc(b.rego)} (${esc(b.state)})${b.colour ? ' &middot; ' + esc(b.colour) : ''}</div></td></tr></table>
+  <table width="100%" style="border-collapse:collapse;font-size:14px;margin-top:16px;background:#f8f9fb;border-radius:8px"><tr>
+   <td style="padding:12px"><div style="font-size:12px;text-transform:uppercase;color:#888">Pick-up</div><div style="font-weight:600">${fmtDT(b.start_at)}</div>${b.pickup_location ? `<div style="color:#555">${esc(b.pickup_location)}</div>` : ''}</td>
+   <td style="padding:12px"><div style="font-size:12px;text-transform:uppercase;color:#888">Return</div><div style="font-weight:600">${fmtDT(b.end_at)}</div></td>
+   <td style="padding:12px"><div style="font-size:12px;text-transform:uppercase;color:#888">Duration</div><div style="font-weight:600">${b.days} day${b.days === 1 ? '' : 's'}</div></td></tr></table>
+  <table width="100%" style="border-collapse:collapse;font-size:14px;margin-top:16px">${row(`Rental (${b.days} &times; ${money(b.daily_rate)})`, money(rental))}${b.extras ? row('Extras', money(b.extras)) : ''}${b.discount ? row('Discount', '&minus;' + money(b.discount)) : ''}
+   <tr><td colspan="2" style="border-top:1px solid #e3e6ea"></td></tr>${row('Total' + (s.gst_registered === '1' ? ' (incl. GST)' : ''), money(b.total), true)}${s.gst_registered === '1' ? row('GST included', money(gst)) : ''}
+   ${row('Paid', money(b.amount_paid))}${row('Balance due', money(balance), true)}${b.bond ? row('Refundable bond (not included above)', money(b.bond)) : ''}</table>
+  ${b.notes ? `<div style="margin-top:16px;font-size:13px"><b>Notes:</b> ${esc(b.notes)}</div>` : ''}
+  ${s.booking_terms ? `<div style="margin-top:20px;font-size:12px;color:#666;border-top:1px solid #e3e6ea;padding-top:12px"><b>Terms:</b> ${esc(s.booking_terms)}</div>` : ''}
+  <div style="margin-top:12px;font-size:12px;color:#888">Booked by ${esc(b.booked_by_name || '')} (${esc(b.booked_by_role || '')})</div></div>
+ <div style="text-align:center;font-size:12px;color:#888;margin-top:12px">Thank you for choosing ${esc(s.company_name)}.</div></div></body></html>`;
+}
+function reminderHtml(items, s, days) {
+  const rows = items.map((i) => `<tr><td style="padding:8px;border-bottom:1px solid #eee"><b>${esc(i.make)} ${esc(i.model)}</b><br><span style="color:#666">${esc(i.rego)} (${esc(i.state)})</span></td>
+   <td style="padding:8px;border-bottom:1px solid #eee">${i.kind === 'rego' ? 'Registration' : 'Insurance' + (i.insurer ? ' — ' + esc(i.insurer) : '')}</td><td style="padding:8px;border-bottom:1px solid #eee">${fmtD(i.expiry)}</td>
+   <td style="padding:8px;border-bottom:1px solid #eee;font-weight:700;color:${i.daysLeft < 0 ? '#b91c1c' : i.daysLeft <= 7 ? '#c2410c' : '#a16207'}">${i.daysLeft < 0 ? `EXPIRED ${-i.daysLeft}d ago` : i.daysLeft === 0 ? 'Today' : `${i.daysLeft} days`}</td></tr>`).join('');
+  return `<!doctype html><html><body style="font-family:Segoe UI,Helvetica,Arial,sans-serif;color:#1d2430;background:#f4f5f7;padding:24px"><div style="max-width:640px;margin:0 auto;background:#fff;border-radius:10px;padding:24px;border:1px solid #e3e6ea">
+  <h2 style="margin:0 0 6px">Renewals due — ${esc(s.company_name)}</h2><p style="color:#555;margin:0 0 16px">The following ${items.length === 1 ? 'item is' : 'items are'} expiring within ${days} days (or already expired).</p>
+  <table width="100%" style="border-collapse:collapse;font-size:14px"><tr style="text-align:left;color:#888;font-size:12px;text-transform:uppercase"><th style="padding:8px">Vehicle</th><th style="padding:8px">What</th><th style="padding:8px">Expires</th><th style="padding:8px">Left</th></tr>${rows}</table>
+  <p style="font-size:12px;color:#888;margin-top:16px">Once renewed, update the new expiry date on the car in FleetDesk and the reminder will reset automatically.</p></div></body></html>`;
+}
+function logEmail(to, subject, kind, html) {
+  const status = to ? 'sent' : 'skipped', error = to ? 'Demo — simulated, not really delivered' : 'No recipient email address';
+  DB.email_log.unshift({ id: nextId('email'), to_addr: to || '', subject, kind, status, error, html, created_at: utcStamp() });
+  return { status, error };
+}
+function sendConfirmation(b) { return logEmail(b.customer_email, `Booking confirmed ${b.ref} — ${b.make} ${b.model} (${b.rego})`, 'booking', receiptHtml(b, DB.settings)); }
+
+// ---------- reports ----------
+function periodKey(dateStr, period) {
+  if (period === 'month') return dateStr.slice(0, 7);
+  const d = new Date(dateStr.slice(0, 10) + 'T00:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return ymd(d);
+}
+function periodLabel(key, period) {
+  if (period === 'month') return new Date(key + '-01T00:00:00').toLocaleDateString('en-AU', { month: 'long', year: 'numeric' });
+  const s = new Date(key + 'T00:00:00'), e = new Date(s); e.setDate(e.getDate() + 6);
+  const f = (x) => x.toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
+  return `${f(s)} – ${f(e)} ${e.getFullYear()}`;
+}
+function buildReport(q) {
+  const period = q.period === 'week' ? 'week' : 'month';
+  let from = dateOrNull(q.from), to = dateOrNull(q.to) || todayStr();
+  if (!from) { const d = new Date(); if (period === 'month') { d.setMonth(d.getMonth() - 11); d.setDate(1); } else d.setDate(d.getDate() - 77 - ((d.getDay() + 6) % 7)); from = ymd(d); }
+  const carOk = (id) => !q.car_id || id == q.car_id;
+  const bookings = DB.bookings.filter((b) => live(b) && carOk(b.car_id) && b.start_at.slice(0, 10) >= from && b.start_at.slice(0, 10) <= to);
+  const expenses = DB.expenses.filter((e) => carOk(e.car_id) && e.date >= from && e.date <= to);
+  const periods = new Map();
+  for (let d = new Date(periodKey(from, period) + (period === 'month' ? '-01' : '') + 'T00:00:00'); ymd(d) <= to;) {
+    const k = period === 'month' ? ymd(d).slice(0, 7) : ymd(d);
+    periods.set(k, { key: k, label: periodLabel(k, period), bookings: 0, days: 0, income: 0, collected: 0, expenses: 0 });
+    if (period === 'month') d.setMonth(d.getMonth() + 1); else d.setDate(d.getDate() + 7);
+  }
+  const cars = new Map();
+  const carRow = (id) => { if (!cars.has(id)) { const c = carById(id); cars.set(id, { car_id: id, car: `${c.make} ${c.model}`, rego: c.rego, bookings: 0, days: 0, income: 0, expenses: 0 }); } return cars.get(id); };
+  for (const b of bookings) { const p = periods.get(periodKey(b.start_at, period)); if (p) { p.bookings++; p.days += b.days; p.income += b.total; p.collected += b.amount_paid; } const c = carRow(b.car_id); c.bookings++; c.days += b.days; c.income += b.total; }
+  for (const e of expenses) { const p = periods.get(periodKey(e.date, period)); if (p) p.expenses += e.amount; carRow(e.car_id).expenses += e.amount; }
+  const rows = [...periods.values()].map((p) => ({ ...p, net: p.income - p.expenses }));
+  const byCar = [...cars.values()].map((c) => ({ ...c, net: c.income - c.expenses })).sort((a, b) => b.income - a.income);
+  const t = (k) => sum(rows, (r) => r[k]);
+  return { period, from, to, rows, byCar, totals: { bookings: t('bookings'), days: t('days'), income: t('income'), collected: t('collected'), expenses: t('expenses'), net: t('income') - t('expenses') } };
+}
+function reportCsv(r) {
+  const q = (v) => `"${String(v).replace(/"/g, '""')}"`;
+  const lines = [[r.period === 'week' ? 'Week' : 'Month', 'Bookings', 'Hire days', 'Income', 'Collected', 'Expenses', 'Net'].join(',')];
+  for (const x of r.rows) lines.push([q(x.label), x.bookings, x.days, x.income.toFixed(2), x.collected.toFixed(2), x.expenses.toFixed(2), x.net.toFixed(2)].join(','));
+  lines.push(['TOTAL', r.totals.bookings, r.totals.days, r.totals.income.toFixed(2), r.totals.collected.toFixed(2), r.totals.expenses.toFixed(2), r.totals.net.toFixed(2)].join(','));
+  lines.push('', 'Car,Rego,Bookings,Hire days,Income,Expenses,Net');
+  for (const c of r.byCar) lines.push([q(c.car), q(c.rego), c.bookings, c.days, c.income.toFixed(2), c.expenses.toFixed(2), c.net.toFixed(2)].join(','));
+  return lines.join('\n');
+}
+
+// ---------- routes ----------
+const CAR_FIELDS = ['make', 'model', 'year', 'colour', 'rego', 'state', 'vin', 'seats', 'transmission', 'fuel', 'odometer', 'daily_rate', 'bond', 'status', 'rego_expiry', 'rego_fee', 'insurer', 'policy_no', 'insurance_type', 'insurance_expiry', 'insurance_premium', 'notes'];
+function carValues(b) {
+  const nn = (v) => (v === '' || v == null ? null : num(v));
+  const v = { make: str(b.make), model: str(b.model), year: nn(b.year), colour: str(b.colour), rego: str(b.rego)?.toUpperCase().replace(/\s+/g, ''), state: (str(b.state) || 'TAS').toUpperCase(),
+    vin: str(b.vin)?.toUpperCase(), seats: nn(b.seats), transmission: str(b.transmission), fuel: str(b.fuel), odometer: nn(b.odometer), daily_rate: num(b.daily_rate), bond: num(b.bond),
+    status: b.status || 'available', rego_expiry: dateOrNull(b.rego_expiry), rego_fee: nn(b.rego_fee), insurer: str(b.insurer), policy_no: str(b.policy_no), insurance_type: str(b.insurance_type),
+    insurance_expiry: dateOrNull(b.insurance_expiry), insurance_premium: nn(b.insurance_premium), notes: str(b.notes) };
+  if (!v.make || !v.model || !v.rego) throw bad('Make, model and rego are required');
+  return v;
+}
+const CUST_FIELDS = ['name', 'email', 'phone', 'licence_no', 'licence_state', 'licence_expiry', 'address', 'notes'];
+function custValues(b) {
+  const v = Object.fromEntries(CUST_FIELDS.map((k) => [k, str(b[k])])); v.licence_expiry = dateOrNull(b.licence_expiry);
+  if (!v.name) throw bad('Customer name is required');
+  if (v.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.email)) throw bad('Customer email looks invalid');
+  return v;
+}
+function createCustomer(b) { const id = nextId('customers'); DB.customers.push({ id, ...custValues(b), created_at: utcStamp() }); return id; }
+function bookingValues(b, ex) {
+  const start = normDT(b.start_at ?? ex?.start_at), end = normDT(b.end_at ?? ex?.end_at);
+  if (end <= start) throw bad('Return must be after pick-up');
+  const carId = num(b.car_id ?? ex?.car_id), car = carById(carId);
+  if (!car) throw bad('Choose a car');
+  if (car.status !== 'available' && (!ex || ex.car_id !== carId)) throw bad(`${car.make} ${car.model} (${car.rego}) is marked "${car.status}" and can't be booked`);
+  const days = Math.max(1, Math.ceil((new Date(end) - new Date(start)) / 86400000));
+  const daily_rate = b.daily_rate !== undefined && b.daily_rate !== '' ? num(b.daily_rate) : ex?.car_id === carId ? ex.daily_rate : car.daily_rate;
+  const extras = num(b.extras ?? ex?.extras), discount = num(b.discount ?? ex?.discount);
+  const total = Math.max(0, Math.round((days * daily_rate + extras - discount) * 100) / 100), amount_paid = num(b.amount_paid ?? ex?.amount_paid);
+  return { car, car_id: carId, start_at: start, end_at: end, days, daily_rate, extras, discount, total, amount_paid,
+    payment_status: amount_paid <= 0 ? 'unpaid' : amount_paid + 0.005 >= total ? 'paid' : 'partial',
+    bond: b.bond !== undefined && b.bond !== '' ? num(b.bond) : ex ? ex.bond : car.bond, pickup_location: str(b.pickup_location ?? ex?.pickup_location), notes: str(b.notes ?? ex?.notes) };
+}
+const pick = (o, keys) => Object.fromEntries(keys.map((k) => [k, o[k]]));
+
+const R = [];
+const on = (method, path, fn, opt = {}) => R.push({ method, re: new RegExp('^' + path.replace(/:(\w+)/g, '(?<$1>[^/]+)') + '$'), fn, ...opt });
+const owner = { owner: true };
+const pub = { pub: true };
+
+on('POST', '/api/login', ({ body }) => {
+  const u = DB.users.find((u) => u.email.toLowerCase() === String(body.email || '').toLowerCase() && u.active);
+  if (!u || u.pw !== body.password) throw new HttpError(401, 'Wrong email or password');
+  return (me = { id: u.id, name: u.name, email: u.email, role: u.role });
+}, pub);
+on('POST', '/api/logout', () => { me = null; return { ok: true }; }, pub);
+on('GET', '/api/me', () => me, pub);
+on('GET', '/api/public-settings', () => pick(DB.settings, ['company_name', 'logo']), pub);
+on('GET', '/api/settings', () => ({ ...DB.settings, smtp_configured: true }));
+on('PUT', '/api/settings', ({ body }) => { for (const k of ['company_name', 'abn', 'phone', 'email', 'website', 'address', 'gst_registered', 'reminder_days', 'reminder_email', 'booking_terms']) if (k in body) DB.settings[k] = String(body[k] ?? ''); return DB.settings; }, owner);
+on('POST', '/api/settings/logo', ({ files }) => { if (!files.logo) throw bad('Please choose an image file'); DB.settings.logo = files.logo; return DB.settings; }, owner);
+on('GET', '/api/users', () => DB.users.map((u) => pick(u, ['id', 'name', 'email', 'role', 'active', 'created_at'])), owner);
+on('POST', '/api/users', ({ body }) => {
+  if (!body.name || !body.email || !body.password || body.password.length < 6) throw bad('Name, email and a password of 6+ characters are required');
+  if (DB.users.some((u) => u.email.toLowerCase() === body.email.toLowerCase())) throw bad('That email is already used');
+  const id = nextId('users'); DB.users.push({ id, name: body.name, email: body.email, pw: body.password, role: body.role, active: 1, created_at: utcStamp() }); return { id };
+}, owner);
+on('PUT', '/api/users/:id', ({ p, body }) => {
+  const u = DB.users.find((u) => u.id == p.id); if (!u) throw new HttpError(404, 'User not found');
+  if (u.id === me.id && (body.role === 'agent' || body.active === false)) throw bad("You can't demote or disable yourself");
+  Object.assign(u, { name: body.name ?? u.name, email: body.email ?? u.email, role: body.role ?? u.role, active: body.active == null ? u.active : body.active ? 1 : 0 });
+  if (body.password) u.pw = body.password; return { ok: true };
+}, owner);
+on('GET', '/api/rego-links', () => REGO_LINKS);
+
+on('GET', '/api/cars', () => DB.cars.map(carStats).sort((a, b) => (a.status === 'retired') - (b.status === 'retired') || `${a.make} ${a.model}`.localeCompare(`${b.make} ${b.model}`)));
+on('GET', '/api/cars/:id', ({ p }) => {
+  const c0 = carById(p.id); if (!c0) throw new HttpError(404, 'Car not found');
+  const c = carStats(c0);
+  c.expense_items = DB.expenses.filter((e) => e.car_id === c.id).sort((a, b) => (b.date + b.id).localeCompare(a.date + a.id));
+  const byType = {}; for (const e of c.expense_items) { byType[e.type] ??= { type: e.type, total: 0, n: 0 }; byType[e.type].total += e.amount; byType[e.type].n++; }
+  c.expense_by_type = Object.values(byType).sort((a, b) => b.total - a.total);
+  c.bookings = DB.bookings.filter((b) => b.car_id === c.id).map(bookingFull).sort((a, b) => (a.start_at < b.start_at ? 1 : -1));
+  const tc = {}; for (const b of c.bookings.filter(live)) { tc[b.customer_id] ??= { id: b.customer_id, name: b.customer_name, n: 0, spent: 0 }; tc[b.customer_id].n++; tc[b.customer_id].spent += b.total; }
+  c.top_customers = Object.values(tc).sort((a, b) => b.n - a.n || b.spent - a.spent).slice(0, 10);
+  c.rego_link = REGO_LINKS[c.state]; return c;
+});
+on('POST', '/api/cars', ({ body }) => {
+  const v = carValues(body);
+  if (DB.cars.some((c) => c.rego === v.rego && c.state === v.state)) throw bad(`A car with rego ${v.rego} (${v.state}) already exists`);
+  const id = nextId('cars'); DB.cars.push({ id, ...v, photo: null, created_at: utcStamp() }); return { id };
+}, owner);
+on('PUT', '/api/cars/:id', ({ p, body }) => {
+  const v = carValues(body), c = carById(p.id);
+  if (DB.cars.some((x) => x.id !== c.id && x.rego === v.rego && x.state === v.state)) throw bad(`A car with rego ${v.rego} (${v.state}) already exists`);
+  Object.assign(c, pick(v, CAR_FIELDS)); return { ok: true };
+}, owner);
+on('DELETE', '/api/cars/:id', ({ p }) => {
+  const n = DB.bookings.filter((b) => b.car_id == p.id).length;
+  if (n) throw bad(`This car has ${n} booking(s) in its history. Set its status to "Retired" instead so the income history is kept.`);
+  DB.cars = DB.cars.filter((c) => c.id != p.id); DB.expenses = DB.expenses.filter((e) => e.car_id != p.id); return { ok: true };
+}, owner);
+on('POST', '/api/cars/:id/photo', ({ p, files }) => { if (!files.photo) throw bad('Please choose an image'); carById(p.id).photo = files.photo; return { photo: files.photo }; }, owner);
+on('POST', '/api/cars/:id/renew', ({ p, body }) => {
+  const c = carById(p.id); if (!dateOrNull(body.new_expiry)) throw bad('New expiry date is required');
+  const rego = body.kind === 'rego';
+  if (rego) { c.rego_expiry = body.new_expiry; if (body.amount) c.rego_fee = num(body.amount); }
+  else { c.insurance_expiry = body.new_expiry; if (body.amount) c.insurance_premium = num(body.amount); c.insurer = str(body.insurer) || c.insurer; c.policy_no = str(body.policy_no) || c.policy_no; }
+  if (num(body.amount) > 0) DB.expenses.push({ id: nextId('expenses'), car_id: c.id, type: rego ? 'Registration' : 'Insurance', amount: num(body.amount), date: dateOrNull(body.paid_on) || todayStr(),
+    description: `${rego ? 'Rego' : 'Insurance'} renewal — new expiry ${body.new_expiry}${!rego && body.insurer ? ' (' + body.insurer + ')' : ''}`, created_at: utcStamp() });
+  return { ok: true };
+}, owner);
+const expCheck = (b) => { if (!b.type || !(num(b.amount) > 0) || !dateOrNull(b.date)) throw bad('Type, amount and date are required'); };
+on('POST', '/api/cars/:id/expenses', ({ p, body }) => { expCheck(body); const id = nextId('expenses'); DB.expenses.push({ id, car_id: Number(p.id), type: body.type, amount: num(body.amount), date: body.date, description: str(body.description), created_at: utcStamp() }); return { id }; }, owner);
+on('PUT', '/api/expenses/:id', ({ p, body }) => { expCheck(body); Object.assign(DB.expenses.find((e) => e.id == p.id), { type: body.type, amount: num(body.amount), date: body.date, description: str(body.description) }); return { ok: true }; }, owner);
+on('DELETE', '/api/expenses/:id', ({ p }) => { DB.expenses = DB.expenses.filter((e) => e.id != p.id); return { ok: true }; }, owner);
+
+on('GET', '/api/customers', ({ q }) => {
+  const s = (q.get('q') || '').toLowerCase();
+  return DB.customers.filter((c) => [c.name, c.email, c.phone, c.licence_no].some((x) => (x || '').toLowerCase().includes(s))).map((c) => {
+    const bs = DB.bookings.filter((b) => b.customer_id === c.id);
+    return { ...c, bookings_count: bs.filter(live).length, spent: sum(bs.filter(live), (b) => b.total), last_booking: bs.map((b) => b.start_at).sort().pop() || null };
+  }).sort((a, b) => a.name.localeCompare(b.name));
+});
+on('GET', '/api/customers/:id', ({ p }) => { const c = custById(p.id); if (!c) throw new HttpError(404, 'Customer not found'); return { ...c, bookings: DB.bookings.filter((b) => b.customer_id === c.id).map(bookingFull).sort((a, b) => (a.start_at < b.start_at ? 1 : -1)) }; });
+on('POST', '/api/customers', ({ body }) => ({ id: createCustomer(body) }));
+on('PUT', '/api/customers/:id', ({ p, body }) => { Object.assign(custById(p.id), custValues(body)); return { ok: true }; });
+on('DELETE', '/api/customers/:id', ({ p }) => {
+  const n = DB.bookings.filter((b) => b.customer_id == p.id).length;
+  if (n) throw bad(`This customer has ${n} booking(s) and can't be deleted (it would remove income history).`);
+  DB.customers = DB.customers.filter((c) => c.id != p.id); return { ok: true };
+}, owner);
+
+on('GET', '/api/bookings', ({ q }) => {
+  let rows = DB.bookings.map(bookingFull);
+  if (q.get('status')) rows = rows.filter((b) => b.status === q.get('status'));
+  if (q.get('car_id')) rows = rows.filter((b) => b.car_id == q.get('car_id'));
+  if (q.get('customer_id')) rows = rows.filter((b) => b.customer_id == q.get('customer_id'));
+  if (q.get('from')) rows = rows.filter((b) => b.end_at >= q.get('from'));
+  if (q.get('to')) rows = rows.filter((b) => b.start_at <= q.get('to') + 'T23:59');
+  if (q.get('q')) { const s = q.get('q').toLowerCase(); rows = rows.filter((b) => [b.customer_name, b.ref, b.rego].some((x) => x.toLowerCase().includes(s))); }
+  return rows.sort((a, b) => (a.start_at < b.start_at ? 1 : -1));
+});
+on('GET', '/api/bookings/:id', ({ p }) => { const b = DB.bookings.find((b) => b.id == p.id); if (!b) throw new HttpError(404, 'Booking not found'); return bookingFull(b); });
+on('GET', '/api/availability', ({ q }) => {
+  const s = normDT(q.get('start')), e = normDT(q.get('end')), ex = num(q.get('exclude'));
+  return DB.cars.filter((c) => c.status === 'available').sort((a, b) => `${a.make} ${a.model}`.localeCompare(`${b.make} ${b.model}`))
+    .map((c) => ({ ...pick(c, ['id', 'make', 'model', 'year', 'rego', 'state', 'daily_rate', 'bond', 'photo', 'seats', 'transmission']), clash: findClash(c.id, s, e, ex) }));
+});
+on('POST', '/api/bookings', ({ body }) => {
+  const v = bookingValues(body);
+  const clash = findClash(v.car_id, v.start_at, v.end_at);
+  if (clash) throw new HttpError(409, `Double booking: ${v.car.rego} is already booked by ${clash.customer_name} (${clash.ref}) from ${fmtShort(clash.start_at)} to ${fmtShort(clash.end_at)}`);
+  let customerId = num(body.customer_id);
+  if (!customerId) { if (!body.customer) throw bad('Choose a customer or add a new one'); customerId = createCustomer(body.customer); }
+  const id = nextId('bookings');
+  const { car, ...rest } = v;
+  DB.bookings.push({ id, ref: `BK-${new Date().getFullYear()}-${String(id).padStart(4, '0')}`, ...rest, customer_id: customerId, status: 'confirmed',
+    booked_by_id: me.id, booked_by_name: me.name, booked_by_role: me.role, created_at: utcStamp() });
+  const b = bookingFull(DB.bookings.at(-1));
+  return { id, ref: b.ref, email: body.send_email !== false ? sendConfirmation(b) : { status: 'not requested' } };
+});
+on('PUT', '/api/bookings/:id', ({ p, body }) => {
+  const ex = DB.bookings.find((b) => b.id == p.id); if (!ex) throw new HttpError(404, 'Booking not found');
+  const v = bookingValues(body, ex), status = body.status || ex.status;
+  if (status !== 'cancelled') { const c = findClash(v.car_id, v.start_at, v.end_at, ex.id); if (c) throw new HttpError(409, `Double booking: already booked by ${c.customer_name} (${c.ref}) ${fmtShort(c.start_at)} – ${fmtShort(c.end_at)}`); }
+  const { car, ...rest } = v;
+  Object.assign(ex, rest, { status, customer_id: num(body.customer_id) || ex.customer_id }); return { ok: true };
+});
+on('POST', '/api/bookings/:id/email', ({ p }) => sendConfirmation(bookingFull(DB.bookings.find((b) => b.id == p.id))));
+on('DELETE', '/api/bookings/:id', ({ p }) => { DB.bookings = DB.bookings.filter((b) => b.id != p.id); return { ok: true }; }, owner);
+
+on('GET', '/api/dashboard', () => {
+  const n = nowLocal(), t = todayStr(), ms = t.slice(0, 8) + '01', in7 = ymd(addDaysD(7)) + 'T23:59', own = me.role === 'owner';
+  const lv = DB.bookings.filter(live);
+  const full = (arr, k) => arr.map(bookingFull).sort((a, b) => (a[k] < b[k] ? -1 : 1));
+  return {
+    cars_total: DB.cars.filter((c) => c.status !== 'retired').length, cars_maintenance: DB.cars.filter((c) => c.status === 'maintenance').length,
+    on_hire: new Set(DB.bookings.filter((b) => !['cancelled', 'completed'].includes(b.status) && b.start_at <= n && b.end_at > n).map((b) => b.car_id)).size,
+    customers: DB.customers.length, month_bookings: lv.filter((b) => b.start_at >= ms).length,
+    month_income: own ? sum(lv.filter((b) => b.start_at >= ms), (b) => b.total) : null, total_income: own ? sum(lv, (b) => b.total) : null,
+    total_expenses: own ? sum(DB.expenses, (e) => e.amount) : null, outstanding: own ? sum(lv.filter((b) => b.amount_paid < b.total), (b) => b.total - b.amount_paid) : null,
+    due: dueItems(),
+    pickups: full(DB.bookings.filter((b) => b.status === 'confirmed' && b.start_at >= t && b.start_at <= in7), 'start_at'),
+    returns: full(DB.bookings.filter((b) => ['confirmed', 'active'].includes(b.status) && b.end_at >= t && b.end_at <= in7), 'end_at'),
+  };
+});
+on('GET', '/api/reports', ({ q }) => buildReport(Object.fromEntries(q)), owner);
+on('GET', '/api/email-log', () => DB.email_log.map((l) => pick(l, ['id', 'to_addr', 'subject', 'kind', 'status', 'error', 'created_at'])), owner);
+on('POST', '/api/reminders/run', ({ body }) => {
+  const days = Number(DB.settings.reminder_days || 15), to = DB.settings.reminder_email || DB.settings.email;
+  const due = dueItems(), fresh = body.force ? due : due.filter((i) => !DB.reminder_log.has(`${i.car_id}|${i.kind}|${i.expiry}`));
+  if (!fresh.length) return { checked: due.length, sent: 0, message: 'Nothing new to remind about.' };
+  const r = logEmail(to, `Reminder: ${fresh.length} rego/insurance renewal${fresh.length > 1 ? 's' : ''} due — ${DB.settings.company_name}`, 'reminder', reminderHtml(fresh, DB.settings, days));
+  fresh.forEach((i) => DB.reminder_log.add(`${i.car_id}|${i.kind}|${i.expiry}`));
+  return { checked: due.length, sent: fresh.length, to, status: r.status, error: r.error };
+}, owner);
+
+async function handle(method, url, init) {
+  let body = {}, files = {};
+  if (init?.body instanceof FormData) { for (const [k, v] of init.body) { if (v instanceof File) files[k] = await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(v); }); else body[k] = v; } }
+  else if (init?.body) body = JSON.parse(init.body);
+  for (const r of R) {
+    if (r.method !== method) continue;
+    const m = url.pathname.match(r.re); if (!m) continue;
+    if (!r.pub && !me) throw new HttpError(401, 'Please log in');
+    if (r.owner && me.role !== 'owner') throw new HttpError(403, 'Owner access required');
+    return r.fn({ p: m.groups || {}, q: url.searchParams, body, files });
+  }
+  throw new HttpError(404, 'Not found');
+}
+const realFetch = window.fetch.bind(window);
+window.fetch = async (input, init = {}) => {
+  const url = new URL(typeof input === 'string' ? input : input.url, location.href);
+  if (!url.pathname.startsWith('/api/')) return realFetch(input, init);
+  await new Promise((r) => setTimeout(r, 60));
+  try {
+    const data = await handle((init.method || 'GET').toUpperCase(), url, init);
+    return new Response(JSON.stringify(data ?? null), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  } catch (e) {
+    if (!(e instanceof HttpError)) console.error(e);
+    return new Response(JSON.stringify({ error: e.message }), { status: e.status || 500, headers: { 'Content-Type': 'application/json' } });
+  }
+};
+
+// ---------- receipts, email previews and CSV open in an in-page viewer ----------
+function viewer(title, html, extra = '') {
+  const bg = document.createElement('div');
+  bg.className = 'modal-bg';
+  bg.innerHTML = `<div class="modal wide"><div class="modal-head"><h2>${esc(title)}</h2><button class="x">&times;</button></div>
+    <div class="modal-body" style="padding:0">${extra}<iframe style="width:100%;height:70vh;border:0;display:block;border-radius:0 0 14px 14px;background:#f4f5f7"></iframe></div></div>`;
+  bg.querySelector('iframe').srcdoc = html;
+  const close = () => bg.remove();
+  bg.querySelector('.x').onclick = close;
+  bg.addEventListener('mousedown', (e) => { if (e.target === bg) close(); });
+  document.getElementById('modal-root').append(bg);
+}
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[href]'); if (!a) return;
+  const h = a.getAttribute('href');
+  let m;
+  if ((m = h.match(/^\/receipt\/(\d+)/))) {
+    e.preventDefault();
+    const b = DB.bookings.find((b) => b.id == m[1]);
+    viewer(`Receipt ${b.ref}`, receiptHtml(bookingFull(b), DB.settings), '<div class="alert info" style="margin:12px 16px">In the real app this opens on its own page with a Print / Save as PDF button.</div>');
+  } else if ((m = h.match(/^\/api\/email-log\/(\d+)/))) {
+    e.preventDefault();
+    const l = DB.email_log.find((l) => l.id == m[1]);
+    viewer(`Email to ${l.to_addr}`, l.html, `<div class="small muted" style="padding:10px 16px"><b>Subject:</b> ${esc(l.subject)}</div>`);
+  } else if (h.startsWith('/api/reports.csv')) {
+    e.preventDefault();
+    const csv = reportCsv(buildReport(Object.fromEntries(new URL(h, location.href).searchParams)));
+    viewer('Income report (CSV)', `<pre style="font:13px/1.5 ui-monospace,Menlo,monospace;padding:16px;margin:0;white-space:pre">${esc(csv)}</pre>`,
+      '<div class="row" style="padding:12px 16px"><span class="small muted">The real app downloads this as a .csv file that opens in Excel.</span><span class="spacer"></span><button class="sm primary" id="cpcsv">Copy CSV</button></div>');
+    document.getElementById('cpcsv').onclick = async () => { try { await navigator.clipboard.writeText(csv); document.getElementById('cpcsv').textContent = 'Copied'; } catch { document.getElementById('cpcsv').textContent = 'Copy not allowed here'; } };
+  }
+}, true);
+
+window.__demoLogin = (role) => { const u = DB.users.find((u) => u.role === role); me = { id: u.id, name: u.name, email: u.email, role: u.role }; };
+seed();
+})();
+
+</script>
+<script>
+/* FleetDesk — car rental management front end (vanilla JS, no build step) */
+'use strict';
+
+// ---------------- helpers ----------------
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = (n, dp = 2) => (n < 0 ? '-$' : '$') + Math.abs(Number(n || 0)).toLocaleString('en-AU', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+const money0 = (n) => money(n, 0);
+const pad = (n) => String(n).padStart(2, '0');
+const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const localDT = (d) => `${ymd(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const today = () => ymd(new Date());
+const fmtD = (s) => (s ? new Date(s.length === 10 ? s + 'T00:00:00' : s).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
+const fmtDT = (s) => (s ? new Date(s).toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '—');
+const daysUntil = (s) => Math.round((new Date(s + 'T00:00:00') - new Date(today() + 'T00:00:00')) / 86400000);
+const addDays = (s, n) => { const d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + n); return ymd(d); };
+const addYears = (s, n) => { const d = new Date((s || today()) + 'T00:00:00'); d.setFullYear(d.getFullYear() + n); return ymd(d); };
+
+const S = { me: null, settings: {}, regoLinks: {} };
+const isOwner = () => S.me?.role === 'owner';
+// ---- light / dark theme (remembered on this device) ----
+const SUN = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+const MOON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>';
+function curTheme() {
+  let t = null;
+  try { t = localStorage.getItem('fd-theme'); } catch {}
+  return t || document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+}
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem('fd-theme', t); } catch {}
+  $$('.theme-btn').forEach((b) => (b.innerHTML = (t === 'dark' ? SUN : MOON) + (b.id === 'theme' ? `<span>${t === 'dark' ? 'Light' : 'Dark'} mode</span>` : '')));
+}
+document.documentElement.dataset.theme = curTheme();
+const STATES = ['TAS', 'NSW', 'VIC', 'QLD', 'SA', 'WA', 'ACT', 'NT'];
+const EXPENSE_TYPES = ['Service', 'Repairs', 'Tyres', 'Registration', 'Insurance', 'Cleaning', 'Parts', 'Roadside assist', 'Fuel', 'Other'];
+
+async function api(url, opts = {}) {
+  const o = { headers: {}, ...opts };
+  if (o.body && !(o.body instanceof FormData)) { o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(o.body); }
+  const r = await fetch(url, o);
+  if (r.status === 401 && url !== '/api/login') { S.me = null; renderLogin(); throw new Error('Please log in'); }
+  const data = r.headers.get('content-type')?.includes('json') ? await r.json() : await r.text();
+  if (!r.ok) { const e = new Error(data?.error || 'Request failed'); e.status = r.status; throw e; }
+  return data;
+}
+function toast(msg, kind = '') {
+  const t = document.createElement('div');
+  t.className = 'toast ' + kind; t.textContent = msg;
+  $('#toasts').append(t); setTimeout(() => t.remove(), kind === 'bad' ? 6000 : 3500);
+}
+function formObj(form) {
+  const o = {};
+  for (const el of form.elements) {
+    if (!el.name || el.type === 'file') continue;
+    if (el.type === 'checkbox') o[el.name] = el.checked;
+    else if (el.type === 'radio') { if (el.checked) o[el.name] = el.value; }
+    else o[el.name] = el.value;
+  }
+  return o;
+}
+function modal({ title, body, foot = '', size = '' }) {
+  const bg = document.createElement('div');
+  bg.className = 'modal-bg';
+  bg.innerHTML = `<div class="modal ${size}" role="dialog"><div class="modal-head"><h2>${title}</h2><button class="x" data-close>&times;</button></div>
+    <div class="modal-body">${body}</div>${foot ? `<div class="modal-foot">${foot}</div>` : ''}</div>`;
+  const close = () => { bg.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = (e) => e.key === 'Escape' && close();
+  document.addEventListener('keydown', onKey);
+  bg.addEventListener('mousedown', (e) => { if (e.target === bg) close(); });
+  $$('[data-close]', bg).forEach((b) => (b.onclick = close));
+  $('#modal-root').append(bg);
+  setTimeout(() => $('input:not([type=hidden]):not([readonly]),select', bg)?.focus(), 30);
+  return { el: bg, close };
+}
+function confirmBox(msg, okLabel = 'Confirm', danger = true) {
+  return new Promise((res) => {
+    const m = modal({ title: 'Please confirm', size: 'narrow', body: `<p style="margin:0">${msg}</p>`,
+      foot: `<button data-close>Keep</button><button class="${danger ? 'danger solid' : 'primary'}" id="okc">${okLabel}</button>` });
+    $$('[data-close]', m.el).forEach((b) => b.addEventListener('click', () => res(false)));
+    $('#okc', m.el).onclick = () => { m.close(); res(true); };
+  });
+}
+function expBadge(date, short = false) {
+  if (!date) return `<span class="pill grey">No date</span>`;
+  const d = daysUntil(date), lim = Number(S.settings.reminder_days || 15);
+  if (d < 0) return `<span class="pill bad">Expired ${short ? '' : fmtD(date)}</span>`;
+  if (d <= lim) return `<span class="pill warn">${d === 0 ? 'Due today' : `Due in ${d}d`}</span>`;
+  if (d <= 45) return `<span class="pill info">${d} days left</span>`;
+  return `<span class="pill ok">Valid${short ? '' : ' to ' + fmtD(date)}</span>`;
+}
+const expClass = (date) => { if (!date) return ''; const d = daysUntil(date); return d < 0 ? 'bad' : d <= Number(S.settings.reminder_days || 15) ? 'warn' : 'ok'; };
+const statusPill = (s) => `<span class="pill ${{ confirmed: 'info', active: 'warn', completed: 'grey', cancelled: 'bad', available: 'ok', maintenance: 'warn', retired: 'grey' }[s] || 'grey'}">${{ active: 'on hire' }[s] || s}</span>`;
+const payPill = (s) => `<span class="pill ${{ paid: 'ok', partial: 'warn', unpaid: 'bad' }[s]}">${s}</span>`;
+const plate = (c) => `<span class="plate">${esc(c.rego)}<small>${esc(c.state)}</small></span>`;
+const carPhoto = (c, st = '') => `<div class="car-photo">${c.photo ? `<img src="${esc(c.photo)}" alt="">` : `<svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 13l2-5a3 3 0 0 1 2.8-2h8.4A3 3 0 0 1 19 8l2 5v4a1 1 0 0 1-1 1h-1a2 2 0 0 1-4 0H9a2 2 0 0 1-4 0H4a1 1 0 0 1-1-1z"/><path d="M5 13h14"/></svg>`}${st}</div>`;
+
+// ---------------- shell ----------------
+const ICONS = {
+  dash: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',
+  cars: '<path d="M3 13l2-5a3 3 0 0 1 2.8-2h8.4A3 3 0 0 1 19 8l2 5v4a1 1 0 0 1-1 1h-1a2 2 0 0 1-4 0H9a2 2 0 0 1-4 0H4a1 1 0 0 1-1-1z"/>',
+  book: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>',
+  sched: '<path d="M3 6h18M3 12h18M3 18h18"/><rect x="6" y="4" width="7" height="4" rx="1"/><rect x="10" y="10" width="9" height="4" rx="1"/>',
+  cust: '<circle cx="9" cy="8" r="4"/><path d="M1 21a8 8 0 0 1 16 0M17 4a4 4 0 0 1 0 8M23 21a8 8 0 0 0-5-7.4"/>',
+  rep: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  set: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+};
+const icon = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
+
+function renderShell() {
+  const s = S.settings;
+  const links = [['', 'dash', 'Dashboard'], ['cars', 'cars', 'Fleet'], ['bookings', 'book', 'Bookings'], ['schedule', 'sched', 'Schedule'], ['customers', 'cust', 'Customers'],
+    ...(isOwner() ? [['reports', 'rep', 'Income reports'], ['settings', 'set', 'Settings']] : [])];
+  $('#app').innerHTML = `
+  <div class="mobile-top"><button id="menu">☰</button><b>${esc(s.company_name)}</b><span class="spacer"></span><button class="theme-btn" id="theme-m" title="Switch light / dark mode"></button></div>
+  <div class="shell">
+    <aside class="side" id="side">
+      <div class="brand">${s.logo ? `<img src="${esc(s.logo)}" alt="">` : `<div class="mark">${esc((s.company_name || 'F')[0])}</div>`}<div><b>${esc(s.company_name)}</b><span>FleetDesk</span></div></div>
+      <nav class="nav">${links.map(([h, i, l]) => `<a href="#/${h}" data-h="${h}">${icon(i)}${l}</a>`).join('')}</nav>
+      <div class="me"><b>${esc(S.me.name)}</b><span class="role">${S.me.role === 'owner' ? 'Owner' : 'Booking agent'}</span><br><div class="me-actions"><button class="sm" id="logout">Log out</button><button class="sm theme-btn" id="theme" title="Switch light / dark mode"></button></div></div>
+    </aside>
+    <main class="main" id="view"></main>
+  </div>`;
+  $('#logout').onclick = async () => { await api('/api/logout', { method: 'POST' }); location.hash = ''; boot(); };
+  $('#menu').onclick = () => $('#side').classList.toggle('open');
+  $$('.theme-btn').forEach((b) => (b.onclick = () => setTheme(curTheme() === 'dark' ? 'light' : 'dark')));
+  setTheme(curTheme());
+}
+async function renderLogin() {
+  let pub = {};
+  try { pub = await (await fetch('/api/public-settings')).json(); } catch {}
+  $('#modal-root').innerHTML = '';
+  $('#app').innerHTML = `<div class="login"><form class="card" id="lf">
+    <div class="logo">${pub.logo ? `<img src="${esc(pub.logo)}">` : esc((pub.company_name || 'F')[0])}</div>
+    <h1>${esc(pub.company_name || 'FleetDesk')}</h1><p class="muted" style="margin:4px 0 20px">Sign in to manage your fleet and bookings</p>
+    <div id="lerr"></div>
+    <div class="field"><label>Email</label><input name="email" type="email" required autocomplete="username"></div>
+    <div class="field"><label>Password</label><input name="password" type="password" required autocomplete="current-password"></div>
+    <button class="primary" style="width:100%;justify-content:center;padding:10px">Sign in</button></form></div>`;
+  $('#lf').onsubmit = async (e) => {
+    e.preventDefault();
+    try { await api('/api/login', { method: 'POST', body: formObj(e.target) }); boot(); }
+    catch (err) { $('#lerr').innerHTML = `<div class="alert bad">${esc(err.message)}</div>`; }
+  };
+}
+
+// ---------------- router ----------------
+const routes = {
+  '': viewDashboard, cars: viewCars, car: viewCar, bookings: viewBookings, schedule: viewSchedule,
+  customers: viewCustomers, customer: viewCustomer, reports: viewReports, settings: viewSettings,
+};
+async function route() {
+  if (!S.me) return;
+  const [name = '', id] = location.hash.replace(/^#\/?/, '').split('/');
+  $$('.nav a').forEach((a) => a.classList.toggle('on', a.dataset.h === name || (name === 'car' && a.dataset.h === 'cars') || (name === 'customer' && a.dataset.h === 'customers')));
+  $('#side')?.classList.remove('open');
+  const v = $('#view');
+  v.innerHTML = '<div class="muted" style="padding:30px">Loading…</div>';
+  try { await (routes[name] || viewDashboard)(v, id); }
+  catch (e) { if (e.message !== 'Please log in') v.innerHTML = `<div class="alert bad">${esc(e.message)}</div>`; }
+  window.scrollTo(0, 0);
+}
+const refresh = () => route();
+window.addEventListener('hashchange', () => { $$('.modal-bg').forEach((m) => m.remove()); route(); });
+
+async function boot() {
+  S.me = await api('/api/me').catch(() => null);
+  if (!S.me) return renderLogin();
+  [S.settings, S.regoLinks] = await Promise.all([api('/api/settings'), api('/api/rego-links')]);
+  renderShell();
+  route();
+}
+
+// ---------------- dashboard ----------------
+async function viewDashboard(v) {
+  const d = await api('/api/dashboard');
+  const own = isOwner();
+  const bkRow = (b, when) => `<tr class="click" data-bk="${b.id}"><td><b>${fmtDT(b[when])}</b></td><td>${esc(b.customer_name)}<div class="small muted">${esc(b.customer_phone || '')}</div></td><td>${esc(b.make)} ${esc(b.model)} ${plate(b)}</td></tr>`;
+  v.innerHTML = `
+  <div class="page-head"><div><h1>Good ${new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'}, ${esc(S.me.name.split(' ')[0])}</h1>
+    <div class="sub">${new Date().toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div></div>
+    <span class="spacer"></span>${own ? `<button id="addcar">+ Add car</button>` : ''}<button class="primary" id="newbk">+ New booking</button></div>
+  <div class="grid g4" style="margin-bottom:16px">
+    <div class="card kpi"><div class="l">Fleet</div><div class="v">${d.cars_total}</div><div class="s">${d.on_hire} on hire now · ${d.cars_maintenance} in maintenance</div></div>
+    <div class="card kpi"><div class="l">Bookings this month</div><div class="v">${d.month_bookings}</div><div class="s">${d.customers} customers on file</div></div>
+    ${own ? `<div class="card kpi"><div class="l">Income this month</div><div class="v">${money0(d.month_income)}</div><div class="s">${money0(d.outstanding)} still owing (all bookings)</div></div>
+    <div class="card kpi ${d.total_income - d.total_expenses < 0 ? 'neg' : ''}"><div class="l">All-time net</div><div class="v">${money0(d.total_income - d.total_expenses)}</div><div class="s">${money0(d.total_income)} income − ${money0(d.total_expenses)} costs</div></div>`
+    : `<div class="card kpi"><div class="l">Pick-ups next 7 days</div><div class="v">${d.pickups.length}</div></div><div class="card kpi"><div class="l">Returns next 7 days</div><div class="v">${d.returns.length}</div></div>`}
+  </div>
+  <div class="card" style="margin-bottom:16px">
+    <div class="card-head"><h2>Rego &amp; insurance due (next ${esc(S.settings.reminder_days)} days)</h2><span class="spacer"></span>
+      ${own ? `<button class="sm" id="runrem">Send reminder email now</button>` : ''}</div>
+    ${d.due.length ? `<table class="t"><tr><th>Vehicle</th><th>What</th><th>Expiry</th><th>Status</th><th></th></tr>
+      ${d.due.map((i) => `<tr><td><a href="#/car/${i.car_id}">${esc(i.make)} ${esc(i.model)}</a> ${plate(i)}</td><td>${i.kind === 'rego' ? 'Registration' : 'Insurance' + (i.insurer ? ` · ${esc(i.insurer)}` : '')}</td>
+        <td>${fmtD(i.expiry)}</td><td>${expBadge(i.expiry, true)}</td><td class="right">${i.kind === 'rego' ? `<a class="btn sm" target="_blank" rel="noopener" href="${S.regoLinks[i.state]}">Check ${esc(i.state)} rego ↗</a>` : ''}
+        ${own ? `<button class="sm" data-renew="${i.car_id}" data-kind="${i.kind}">Record renewal</button>` : ''}</td></tr>`).join('')}</table>`
+      : `<div class="empty">All registrations and insurance policies are current. 👍</div>`}
+  </div>
+  <div class="grid g2">
+    <div class="card"><div class="card-head"><h2>Pick-ups · next 7 days</h2></div>${d.pickups.length ? `<table class="t">${d.pickups.map((b) => bkRow(b, 'start_at')).join('')}</table>` : '<div class="empty">No pick-ups scheduled</div>'}</div>
+    <div class="card"><div class="card-head"><h2>Returns · next 7 days</h2></div>${d.returns.length ? `<table class="t">${d.returns.map((b) => bkRow(b, 'end_at')).join('')}</table>` : '<div class="empty">No returns scheduled</div>'}</div>
+  </div>`;
+  $('#newbk').onclick = () => openBookingForm({});
+  $('#addcar')?.addEventListener('click', () => openCarForm());
+  $('#runrem')?.addEventListener('click', runReminderNow);
+  $$('[data-bk]', v).forEach((r) => (r.onclick = () => openBookingDetail(r.dataset.bk)));
+  $$('[data-renew]', v).forEach((b) => (b.onclick = async () => openRenew(await api('/api/cars/' + b.dataset.renew), b.dataset.kind)));
+}
+async function runReminderNow() {
+  const r = await api('/api/reminders/run', { method: 'POST', body: { force: true } });
+  if (!r.sent) toast(r.message || 'Nothing due');
+  else if (r.status === 'sent') toast(`Reminder for ${r.sent} item(s) emailed to ${r.to}`, 'ok');
+  else toast(`Reminder not sent: ${r.error}. It's saved in Settings → Email log.`, 'bad');
+}
+
+// ---------------- fleet ----------------
+async function viewCars(v) {
+  const cars = await api('/api/cars');
+  const own = isOwner();
+  v.innerHTML = `<div class="page-head"><div><h1>Fleet</h1><div class="sub">${cars.filter((c) => c.status !== 'retired').length} active vehicles</div></div><span class="spacer"></span>
+    <input class="search" id="q" placeholder="Search make, model or rego…">${own ? `<button class="primary" id="add">+ Add car</button>` : ''}</div>
+    <div class="fleet" id="list"></div>`;
+  const draw = () => {
+    const q = $('#q').value.toLowerCase();
+    const list = cars.filter((c) => `${c.make} ${c.model} ${c.rego} ${c.colour}`.toLowerCase().includes(q));
+    $('#list').innerHTML = list.length ? list.map((c) => `
+      <div class="card car-card" data-id="${c.id}">
+        ${carPhoto(c, `<span class="st">${c.on_hire_booking_id ? '<span class="pill warn">On hire</span>' : statusPill(c.status)}</span>`)}
+        <div class="body">
+          <div class="row"><div class="title">${esc(c.year || '')} ${esc(c.make)} ${esc(c.model)}</div><span class="spacer"></span>${plate(c)}</div>
+          <div class="small muted">${[c.colour, c.transmission, c.seats && c.seats + ' seats'].filter(Boolean).map(esc).join(' · ')} · <b style="color:var(--ink)">${money0(c.daily_rate)}</b>/day</div>
+          <div class="badges"><span class="small muted">Rego</span>${expBadge(c.rego_expiry, true)}<span class="small muted" style="margin-left:4px">Insurance</span>${expBadge(c.insurance_expiry, true)}</div>
+          <div class="stats3"><div><b>${c.bookings_count}</b>bookings</div><div><b>${own ? money0(c.income) : c.customers_count}</b>${own ? 'income' : 'customers'}</div><div><b>${own ? money0(c.expenses) : c.next_booking_at ? fmtD(c.next_booking_at.slice(0, 10)) : '—'}</b>${own ? 'running costs' : 'next booking'}</div></div>
+        </div></div>`).join('') : `<div class="card empty" style="grid-column:1/-1">${cars.length ? 'No cars match your search.' : 'No cars yet. Click <b>+ Add car</b> to add your first vehicle.'}</div>`;
+    $$('.car-card').forEach((c) => (c.onclick = () => (location.hash = '#/car/' + c.dataset.id)));
+  };
+  $('#q').oninput = draw; draw();
+  $('#add')?.addEventListener('click', () => openCarForm());
+}
+
+function openCarForm(car = null) {
+  const c = car || { state: 'TAS', status: 'available' };
+  const opt = (arr, val) => arr.map((x) => `<option ${x === val ? 'selected' : ''}>${x}</option>`).join('');
+  const f = (name, label, type = 'text', extra = '') => `<div class="field"><label>${label}</label><input name="${name}" type="${type}" value="${esc(c[name] ?? '')}" ${extra}></div>`;
+  const m = modal({ title: car ? `Edit ${esc(c.make)} ${esc(c.model)}` : 'Add car', size: 'wide', body: `<form id="cf"><div id="cerr"></div>
+    <fieldset><legend>Vehicle</legend><div class="form-grid three">
+      ${f('make', 'Make *', 'text', 'required placeholder="Toyota"')}${f('model', 'Model *', 'text', 'required placeholder="Corolla Ascent"')}${f('year', 'Year', 'number', 'min="1950" max="2100"')}
+      ${f('rego', 'Rego / plate *', 'text', 'required style="text-transform:uppercase"')}
+      <div class="field"><label>State registered *</label><select name="state">${opt(STATES, c.state)}</select></div>
+      ${f('colour', 'Colour')}${f('vin', 'VIN')}
+      <div class="field"><label>Transmission</label><select name="transmission"><option value=""></option>${opt(['Automatic', 'Manual'], c.transmission)}</select></div>
+      <div class="field"><label>Fuel</label><select name="fuel"><option value=""></option>${opt(['Petrol', 'Diesel', 'Hybrid', 'Electric', 'LPG'], c.fuel)}</select></div>
+      ${f('seats', 'Seats', 'number', 'min="1" max="20"')}${f('odometer', 'Odometer (km)', 'number', 'min="0"')}
+      <div class="field"><label>Status</label><select name="status">${['available', 'maintenance', 'retired'].map((s) => `<option value="${s}" ${s === c.status ? 'selected' : ''}>${s[0].toUpperCase() + s.slice(1)}</option>`).join('')}</select></div>
+    </div></fieldset>
+    <div class="grid g2" style="gap:14px">
+      <fieldset style="margin:0"><legend>Registration</legend><div class="form-grid">${f('rego_expiry', 'Rego expiry date', 'date')}${f('rego_fee', 'Rego fee ($ per renewal)', 'number', 'step="0.01" min="0"')}</div></fieldset>
+      <fieldset style="margin:0"><legend>Rental pricing</legend><div class="form-grid">${f('daily_rate', 'Daily rate ($) *', 'number', 'step="0.01" min="0" required')}${f('bond', 'Bond ($)', 'number', 'step="0.01" min="0"')}</div></fieldset>
+    </div>
+    <fieldset style="margin-top:14px"><legend>Insurance</legend><div class="form-grid three">
+      ${f('insurer', 'Insurer', 'text', 'placeholder="e.g. RACT, NRMA, Allianz"')}${f('policy_no', 'Policy number')}
+      <div class="field"><label>Cover type</label><select name="insurance_type"><option value=""></option>${opt(['Comprehensive', 'Third party fire & theft', 'Third party property', 'Rental fleet policy'], c.insurance_type)}</select></div>
+      ${f('insurance_expiry', 'Insurance due / expiry', 'date')}${f('insurance_premium', 'Premium ($ per year)', 'number', 'step="0.01" min="0"')}
+    </div></fieldset>
+    <div class="form-grid">
+      <div class="field"><label>Photo</label><input type="file" name="photo" accept="image/*" id="pf"><div id="pprev" style="margin-top:8px">${c.photo ? `<img src="${esc(c.photo)}" style="max-height:90px;border-radius:8px">` : ''}</div></div>
+      <div class="field"><label>Notes</label><textarea name="notes">${esc(c.notes || '')}</textarea></div>
+    </div>
+    ${!car ? `<label class="check"><input type="checkbox" name="log_costs" checked> Also record the rego fee and insurance premium as running costs for this car</label>` : ''}
+  </form>`, foot: `<button data-close>Cancel</button><button class="primary" id="save">${car ? 'Save changes' : 'Add car'}</button>` });
+  $('#pf', m.el).onchange = (e) => { const fl = e.target.files[0]; if (fl) $('#pprev', m.el).innerHTML = `<img src="${URL.createObjectURL(fl)}" style="max-height:90px;border-radius:8px">`; };
+  $('#save', m.el).onclick = async () => {
+    const form = $('#cf', m.el);
+    if (!form.reportValidity()) return;
+    const data = formObj(form);
+    try {
+      let id = car?.id;
+      if (car) await api('/api/cars/' + id, { method: 'PUT', body: data });
+      else id = (await api('/api/cars', { method: 'POST', body: data })).id;
+      const file = $('#pf', m.el).files[0];
+      if (file) { const fd = new FormData(); fd.append('photo', file); await api(`/api/cars/${id}/photo`, { method: 'POST', body: fd }); }
+      if (!car && data.log_costs) {
+        if (Number(data.rego_fee) > 0) await api(`/api/cars/${id}/expenses`, { method: 'POST', body: { type: 'Registration', amount: data.rego_fee, date: today(), description: 'Registration' + (data.rego_expiry ? ' to ' + data.rego_expiry : '') } });
+        if (Number(data.insurance_premium) > 0) await api(`/api/cars/${id}/expenses`, { method: 'POST', body: { type: 'Insurance', amount: data.insurance_premium, date: today(), description: [data.insurer, data.policy_no].filter(Boolean).join(' · ') || 'Insurance premium' } });
+      }
+      m.close(); toast(car ? 'Car updated' : 'Car added', 'ok');
+      if (car) refresh(); else location.hash = '#/car/' + id;
+    } catch (e) { $('#cerr', m.el).innerHTML = `<div class="alert bad">${esc(e.message)}</div>`; m.el.scrollTo(0, 0); }
+  };
+}
+
+async function viewCar(v, id) {
+  const c = await api('/api/cars/' + id);
+  const own = isOwner();
+  const net = c.income - c.expenses;
+  const maxType = Math.max(1, ...c.expense_by_type.map((x) => x.total));
+  v.innerHTML = `
+  <div class="page-head"><div><a href="#/cars" class="small">← Fleet</a><h1 style="margin-top:4px">${esc(c.year || '')} ${esc(c.make)} ${esc(c.model)} ${plate(c)}</h1>
+    <div class="sub">${c.on_hire_booking_id ? '<span class="pill warn">On hire now</span>' : statusPill(c.status)} ${c.next_booking_at ? `· Next booking ${fmtDT(c.next_booking_at)}` : ''}</div></div>
+    <span class="spacer"></span>${own ? `<button id="edit">Edit</button><button class="danger" id="del">Delete</button>` : ''}
+    ${c.status === 'available' ? `<button class="primary" id="book">+ Book this car</button>` : ''}</div>
+  <div class="hero">${carPhoto(c)}
+    <div class="card pad"><div class="facts">
+      ${[['Rego', `${c.rego} (${c.state})`], ['VIN', c.vin], ['Colour', c.colour], ['Transmission', c.transmission], ['Fuel', c.fuel], ['Seats', c.seats],
+        ['Odometer', c.odometer ? Number(c.odometer).toLocaleString() + ' km' : ''], ['Daily rate', money(c.daily_rate)], ['Bond', money(c.bond)]]
+        .map(([l, x]) => `<div><span>${l}</span><b>${esc(x || '—')}</b></div>`).join('')}
+      </div>${c.notes ? `<p class="small" style="margin:14px 0 0;white-space:pre-wrap">${esc(c.notes)}</p>` : ''}</div>
+  </div>
+  <div class="grid g2" style="margin-bottom:16px">
+    <div class="exp-box ${expClass(c.rego_expiry)}"><h3>Registration · ${esc(c.state)}</h3>
+      <div class="big">${c.rego_expiry ? 'Expires ' + fmtD(c.rego_expiry) : 'No expiry date set'}</div><div>${expBadge(c.rego_expiry)} ${c.rego_fee ? `<span class="small muted">· Fee ${money(c.rego_fee)}</span>` : ''}</div>
+      <div class="row" style="margin-top:12px"><a class="btn sm" target="_blank" rel="noopener" href="${esc(c.rego_link)}">Check rego on ${esc(c.state)} government site ↗</a>
+        <button class="sm ghost" id="cp">Copy plate</button>${own ? `<span class="spacer"></span><button class="sm" data-renew="rego">Record renewal</button>` : ''}</div></div>
+    <div class="exp-box ${expClass(c.insurance_expiry)}"><h3>Insurance</h3>
+      <div class="big">${esc(c.insurer || 'No insurer recorded')}</div>
+      <div class="small">${[c.insurance_type, c.policy_no && 'Policy ' + c.policy_no, c.insurance_premium && money(c.insurance_premium) + '/yr'].filter(Boolean).map(esc).join(' · ') || '&nbsp;'}</div>
+      <div style="margin-top:6px">${c.insurance_expiry ? `Due ${fmtD(c.insurance_expiry)} ` : ''}${expBadge(c.insurance_expiry, true)}</div>
+      ${own ? `<div class="row" style="margin-top:12px"><span class="spacer"></span><button class="sm" data-renew="insurance">Record renewal</button></div>` : ''}</div>
+  </div>
+  <div class="grid g4" style="margin-bottom:16px">
+    <div class="card kpi"><div class="l">Times booked</div><div class="v">${c.bookings_count}</div><div class="s">by ${c.customers_count} different customer${c.customers_count === 1 ? '' : 's'}</div></div>
+    ${own ? `<div class="card kpi"><div class="l">Total income</div><div class="v">${money0(c.income)}</div><div class="s">excl. cancelled bookings</div></div>
+    <div class="card kpi"><div class="l">Cost to run</div><div class="v">${money0(c.expenses)}</div><div class="s">service, rego, insurance…</div></div>
+    <div class="card kpi ${net < 0 ? 'neg' : ''}"><div class="l">Net profit</div><div class="v">${money0(net)}</div><div class="s">income − running costs</div></div>` : ''}
+  </div>
+  ${own ? `<div class="card" style="margin-bottom:16px"><div class="card-head"><h2>Running costs</h2><span class="muted">${money(c.expenses)} total</span><span class="spacer"></span><button class="sm primary" id="addexp">+ Add cost</button></div>
+    <div class="card-body" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:24px">
+      <div class="bar-list">${c.expense_by_type.length ? c.expense_by_type.map((x) => `<div><span>${esc(x.type)}</span><span class="b"><i style="width:${(x.total / maxType) * 100}%"></i></span><b class="right num">${money0(x.total)}</b></div>`).join('') : '<p class="muted">No costs recorded yet.</p>'}</div>
+      <div style="max-height:300px;overflow:auto">${c.expense_items.length ? `<table class="t"><tr><th>Date</th><th>Type</th><th>Details</th><th class="right">Amount</th><th></th></tr>
+        ${c.expense_items.map((e) => `<tr><td>${fmtD(e.date)}</td><td>${esc(e.type)}</td><td class="small">${esc(e.description || '')}</td><td class="right num">${money(e.amount)}</td>
+          <td class="right"><button class="sm ghost" data-ee="${e.id}">Edit</button></td></tr>`).join('')}</table>` : ''}</div>
+    </div></div>` : ''}
+  <div class="grid" style="grid-template-columns:minmax(0,2.2fr) minmax(0,1fr)">
+    <div class="card"><div class="card-head"><h2>Booking history</h2></div>
+      ${c.bookings.length ? `<div style="overflow-x:auto"><table class="t"><tr><th>Ref</th><th>Customer</th><th>Dates</th><th class="right">Days</th>${own ? '<th class="right">Total</th>' : ''}<th>Status</th><th class="hide-m">Booked by</th></tr>
+        ${c.bookings.map((b) => `<tr class="click" data-bk="${b.id}"><td style="white-space:nowrap">${esc(b.ref)}</td><td>${esc(b.customer_name)}</td><td class="small">${fmtDT(b.start_at)}<br>→ ${fmtDT(b.end_at)}</td>
+        <td class="right">${b.days}</td>${own ? `<td class="right num">${money(b.total)}</td>` : ''}<td>${statusPill(b.status)}</td><td class="small hide-m">${esc(b.booked_by_name || '')}<div class="muted">${esc(b.booked_by_role || '')}</div></td></tr>`).join('')}</table></div>`
+      : '<div class="empty">This car has not been booked yet.</div>'}</div>
+    <div class="card"><div class="card-head"><h2>Repeat customers</h2></div>
+      ${c.top_customers.length ? `<table class="t">${c.top_customers.map((x) => `<tr><td><a href="#/customer/${x.id}">${esc(x.name)}</a></td><td class="right">${x.n}×</td>${own ? `<td class="right num">${money0(x.spent)}</td>` : ''}</tr>`).join('')}</table>` : '<div class="empty">—</div>'}</div>
+  </div>`;
+  $('#cp').onclick = () => { navigator.clipboard?.writeText(c.rego); toast('Plate ' + c.rego + ' copied — paste it on the rego check site'); };
+  $('#book')?.addEventListener('click', () => openBookingForm({ car_id: c.id }));
+  $('#edit')?.addEventListener('click', () => openCarForm(c));
+  $('#del')?.addEventListener('click', async () => {
+    if (!(await confirmBox(`Delete <b>${esc(c.make)} ${esc(c.model)} (${esc(c.rego)})</b> and all its cost records? This can't be undone.`, 'Delete car'))) return;
+    try { await api('/api/cars/' + c.id, { method: 'DELETE' }); toast('Car deleted', 'ok'); location.hash = '#/cars'; } catch (e) { toast(e.message, 'bad'); }
+  });
+  $$('[data-renew]', v).forEach((b) => (b.onclick = () => openRenew(c, b.dataset.renew)));
+  $('#addexp')?.addEventListener('click', () => openExpense(c));
+  $$('[data-ee]', v).forEach((b) => (b.onclick = () => openExpense(c, c.expense_items.find((e) => e.id == b.dataset.ee))));
+  $$('[data-bk]', v).forEach((r) => (r.onclick = () => openBookingDetail(r.dataset.bk)));
+}
+
+function openRenew(c, kind) {
+  const isRego = kind === 'rego';
+  const cur = isRego ? c.rego_expiry : c.insurance_expiry;
+  const m = modal({ title: `Record ${isRego ? 'registration' : 'insurance'} renewal — ${esc(c.rego)}`, size: 'narrow', body: `<form id="rf"><div id="rerr"></div>
+    <p class="small muted" style="margin-top:0">Current expiry: <b>${fmtD(cur)}</b>. Saving updates the expiry date and adds the cost to this car's running costs.</p>
+    <div class="field"><label>New expiry date *</label><input type="date" name="new_expiry" required value="${addYears(cur && daysUntil(cur) > -90 ? cur : today(), 1)}"></div>
+    <div class="field"><label>Amount paid ($)</label><input type="number" step="0.01" min="0" name="amount" value="${(isRego ? c.rego_fee : c.insurance_premium) ?? ''}"></div>
+    <div class="field"><label>Paid on</label><input type="date" name="paid_on" value="${today()}"></div>
+    ${!isRego ? `<div class="form-grid"><div class="field"><label>Insurer</label><input name="insurer" value="${esc(c.insurer || '')}"></div><div class="field"><label>Policy no.</label><input name="policy_no" value="${esc(c.policy_no || '')}"></div></div>` : ''}
+  </form>`, foot: `<button data-close>Cancel</button><button class="primary" id="ok">Save renewal</button>` });
+  $('#ok', m.el).onclick = async () => {
+    const f = $('#rf', m.el); if (!f.reportValidity()) return;
+    try { await api(`/api/cars/${c.id}/renew`, { method: 'POST', body: { ...formObj(f), kind } }); m.close(); toast('Renewal saved', 'ok'); refresh(); }
+    catch (e) { $('#rerr', m.el).innerHTML = `<div class="alert bad">${esc(e.message)}</div>`; }
+  };
+}
+function openExpense(c, e = null) {
+  const m = modal({ title: e ? 'Edit cost' : `Add running cost — ${esc(c.make)} ${esc(c.model)}`, size: 'narrow', body: `<form id="ef"><div id="eerr"></div>
+    <div class="form-grid"><div class="field"><label>Type *</label><select name="type">${EXPENSE_TYPES.map((t) => `<option ${e?.type === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+    <div class="field"><label>Amount ($) *</label><input type="number" step="0.01" min="0.01" name="amount" required value="${e?.amount ?? ''}"></div></div>
+    <div class="field"><label>Date *</label><input type="date" name="date" required value="${e?.date || today()}"></div>
+    <div class="field"><label>Details</label><input name="description" placeholder="e.g. 60,000 km logbook service" value="${esc(e?.description || '')}"></div></form>`,
+    foot: `${e ? '<button class="danger" id="del" style="margin-right:auto">Delete</button>' : ''}<button data-close>Cancel</button><button class="primary" id="ok">Save</button>` });
+  $('#ok', m.el).onclick = async () => {
+    const f = $('#ef', m.el); if (!f.reportValidity()) return;
+    try {
+      if (e) await api('/api/expenses/' + e.id, { method: 'PUT', body: formObj(f) });
+      else await api(`/api/cars/${c.id}/expenses`, { method: 'POST', body: formObj(f) });
+      m.close(); toast('Saved', 'ok'); refresh();
+    } catch (err) { $('#eerr', m.el).innerHTML = `<div class="alert bad">${esc(err.message)}</div>`; }
+  };
+  $('#del', m.el)?.addEventListener('click', async () => { await api('/api/expenses/' + e.id, { method: 'DELETE' }); m.close(); toast('Cost deleted'); refresh(); });
+}
+
+// ---------------- bookings ----------------
+async function viewBookings(v) {
+  v.innerHTML = `<div class="page-head"><div><h1>Bookings</h1><div class="sub">Every booking shows who made it — owner or agent</div></div><span class="spacer"></span><button class="primary" id="nb">+ New booking</button></div>
+    <div class="row" style="margin-bottom:14px"><div class="seg" id="when"><button data-w="upcoming" class="on">Upcoming &amp; current</button><button data-w="past">Past</button><button data-w="all">All</button></div>
+    <select id="st" style="width:auto"><option value="">Any status</option><option value="confirmed">Confirmed</option><option value="active">On hire</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select>
+    <input id="q" class="search" placeholder="Search customer, ref or rego…"></div>
+    <div class="card" id="list"></div>`;
+  let when = 'upcoming';
+  const own = isOwner();
+  const load = async () => {
+    const p = new URLSearchParams();
+    if ($('#st').value) p.set('status', $('#st').value);
+    if ($('#q').value) p.set('q', $('#q').value);
+    if (when === 'upcoming') p.set('from', localDT(new Date()));
+    if (when === 'past') p.set('to', addDays(today(), -1));
+    let rows = await api('/api/bookings?' + p);
+    if (when === 'upcoming') rows = rows.reverse();
+    if (when === 'past') rows = rows.filter((b) => b.end_at < localDT(new Date()));
+    $('#list').innerHTML = rows.length ? `<div style="overflow-x:auto"><table class="t"><tr><th>Ref</th><th>Car</th><th>Customer</th><th>Pick-up</th><th>Return</th><th class="right">Days</th><th class="right">Total</th><th>Payment</th><th>Status</th><th class="hide-m">Booked by</th></tr>
+      ${rows.map((b) => `<tr class="click" data-bk="${b.id}"><td><b>${esc(b.ref)}</b></td><td>${esc(b.make)} ${esc(b.model)}<br>${plate(b)}</td><td>${esc(b.customer_name)}<div class="small muted">${esc(b.customer_phone || '')}</div></td>
+        <td class="small">${fmtDT(b.start_at)}</td><td class="small">${fmtDT(b.end_at)}</td><td class="right">${b.days}</td><td class="right num">${money(b.total)}</td><td>${payPill(b.payment_status)}</td><td>${statusPill(b.status)}</td>
+        <td class="small hide-m">${esc(b.booked_by_name || '')}<div class="muted">${esc(b.booked_by_role || '')}</div></td></tr>`).join('')}</table></div>`
+      : '<div class="empty">No bookings found.</div>';
+    $$('[data-bk]', v).forEach((r) => (r.onclick = () => openBookingDetail(r.dataset.bk)));
+  };
+  $$('#when button').forEach((b) => (b.onclick = () => { when = b.dataset.w; $$('#when button').forEach((x) => x.classList.toggle('on', x === b)); load(); }));
+  $('#st').onchange = load;
+  let t; $('#q').oninput = () => { clearTimeout(t); t = setTimeout(load, 250); };
+  $('#nb').onclick = () => openBookingForm({});
+  load();
+}
+
+async function openBookingForm({ booking = null, car_id = null, start = null, customer_id = null }) {
+  const b = booking;
+  const customers = await api('/api/customers');
+  const tm = new Date(); tm.setDate(tm.getDate() + 1); tm.setHours(10, 0, 0, 0);
+  let st = b?.start_at || start || localDT(tm);
+  const e0 = new Date(st); e0.setDate(e0.getDate() + 3);
+  let en = b?.end_at || localDT(e0);
+  let selCar = b?.car_id || car_id || null;
+  let rateTouched = !!b;
+  const m = modal({ title: b ? `Edit booking ${esc(b.ref)}` : 'New booking', size: 'wide', body: `<form id="bf" autocomplete="off"><div id="berr"></div>
+    <div class="form-grid"><div class="field"><label>Pick-up date &amp; time *</label><input type="datetime-local" name="start_at" value="${st}" required></div>
+    <div class="field"><label>Return date &amp; time *</label><input type="datetime-local" name="end_at" value="${en}" required></div></div>
+    <label>Car * <span class="muted" style="font-weight:400">— cars already booked for these dates are blocked</span></label><div class="car-pick" id="cars"><div class="muted">Checking availability…</div></div>
+    <div class="grid" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;margin-top:16px">
+      <div>
+        <fieldset><legend>Customer</legend>
+          <div class="field"><select name="customer_id" id="csel"><option value="">— Select customer —</option><option value="new">+ New customer…</option>
+            ${customers.map((c) => `<option value="${c.id}" ${(b?.customer_id || customer_id) == c.id ? 'selected' : ''}>${esc(c.name)}${c.phone ? ' · ' + esc(c.phone) : ''}${c.bookings_count ? ` (${c.bookings_count} prev.)` : ''}</option>`).join('')}</select></div>
+          <div id="newc" class="hidden"><div class="form-grid">
+            <div class="field"><label>Full name *</label><input data-c="name"></div><div class="field"><label>Email (for confirmation)</label><input data-c="email" type="email"></div>
+            <div class="field"><label>Phone</label><input data-c="phone"></div><div class="field"><label>Driver licence no.</label><input data-c="licence_no"></div>
+            <div class="field"><label>Licence state</label><select data-c="licence_state">${STATES.map((s) => `<option>${s}</option>`).join('')}</select></div><div class="field"><label>Licence expiry</label><input data-c="licence_expiry" type="date"></div>
+            <div class="field full"><label>Address</label><input data-c="address"></div></div></div>
+        </fieldset>
+        <div class="form-grid"><div class="field"><label>Pick-up location</label><input name="pickup_location" value="${esc(b?.pickup_location || '')}" placeholder="e.g. Hobart Airport"></div>
+          <div class="field"><label>Notes</label><input name="notes" value="${esc(b?.notes || '')}"></div></div>
+        ${b ? `<div class="field"><label>Status</label><select name="status">${['confirmed', 'active', 'completed', 'cancelled'].map((s) => `<option value="${s}" ${s === b.status ? 'selected' : ''}>${s === 'active' ? 'On hire' : s[0].toUpperCase() + s.slice(1)}</option>`).join('')}</select></div>` : ''}
+      </div>
+      <div>
+        <div class="form-grid"><div class="field"><label>Daily rate ($)</label><input type="number" step="0.01" min="0" name="daily_rate" id="rate" value="${b?.daily_rate ?? ''}"></div>
+          <div class="field"><label>Extras ($)</label><input type="number" step="0.01" min="0" name="extras" value="${b?.extras || ''}" placeholder="GPS, child seat…"></div>
+          <div class="field"><label>Discount ($)</label><input type="number" step="0.01" min="0" name="discount" value="${b?.discount || ''}"></div>
+          <div class="field"><label>Amount paid ($)</label><input type="number" step="0.01" min="0" name="amount_paid" value="${b?.amount_paid || ''}"></div>
+          <div class="field full"><label>Bond ($, refundable)</label><input type="number" step="0.01" min="0" name="bond" id="bond" value="${b?.bond ?? ''}"></div></div>
+        <div class="summary" id="sum"></div>
+        <p class="small muted" style="margin:10px 0 0">Booked by <b>${esc(b?.booked_by_name || S.me.name)}</b> (${esc(b?.booked_by_role || S.me.role)})</p>
+        ${!b ? `<label class="check" style="margin-top:10px"><input type="checkbox" name="send_email" checked> Email booking confirmation to customer</label>` : ''}
+      </div></div></form>`,
+    foot: `<button data-close>Cancel</button><button class="primary" id="save">${b ? 'Save changes' : 'Confirm booking'}</button>` });
+  const el = m.el, form = $('#bf', el);
+  let avail = [];
+  const sumDraw = () => {
+    const o = formObj(form);
+    const days = Math.max(1, Math.ceil((new Date(o.end_at) - new Date(o.start_at)) / 86400000)) || 0;
+    const rate = Number(o.daily_rate || 0), ex = Number(o.extras || 0), di = Number(o.discount || 0), paid = Number(o.amount_paid || 0);
+    const tot = Math.max(0, days * rate + ex - di);
+    $('#sum', el).innerHTML = `<div class="line"><span>${days} day${days === 1 ? '' : 's'} × ${money(rate)}</span><span>${money(days * rate)}</span></div>
+      ${ex ? `<div class="line"><span>Extras</span><span>${money(ex)}</span></div>` : ''}${di ? `<div class="line"><span>Discount</span><span>−${money(di)}</span></div>` : ''}
+      <div class="line tot"><span>Total</span><span>${money(tot)}</span></div><div class="line"><span>Paid</span><span>${money(paid)}</span></div><div class="line"><b>Balance</b><b>${money(Math.max(0, tot - paid))}</b></div>`;
+  };
+  const drawCars = () => {
+    $('#cars', el).innerHTML = avail.length ? avail.map((c) => `<div class="car-opt ${c.id == selCar ? 'sel' : ''} ${c.clash ? 'busy' : ''}" data-id="${c.id}">
+      <b>${esc(c.make)} ${esc(c.model)}</b> ${plate(c)}<div class="small muted">${money0(c.daily_rate)}/day${c.seats ? ' · ' + c.seats + ' seats' : ''}</div>
+      ${c.clash ? `<div class="c">Booked: ${esc(c.clash.customer_name)} ${fmtDT(c.clash.start_at)} – ${fmtDT(c.clash.end_at)}</div>` : ''}</div>`).join('') : '<div class="muted">No available cars in the fleet.</div>';
+    $$('.car-opt', el).forEach((o) => (o.onclick = () => {
+      if (o.classList.contains('busy')) return toast('That car is already booked for these dates', 'bad');
+      selCar = Number(o.dataset.id);
+      const c = avail.find((x) => x.id === selCar);
+      if (!rateTouched) { $('#rate', el).value = c.daily_rate; $('#bond', el).value = c.bond || ''; }
+      drawCars(); sumDraw();
+    }));
+  };
+  const loadAvail = async () => {
+    const o = formObj(form);
+    if (!o.start_at || !o.end_at || o.end_at <= o.start_at) { $('#cars', el).innerHTML = '<div class="alert warn">Return must be after pick-up.</div>'; return; }
+    avail = await api(`/api/availability?start=${o.start_at}&end=${o.end_at}&exclude=${b?.id || 0}`);
+    if (b && !avail.find((c) => c.id === b.car_id)) avail.unshift({ id: b.car_id, make: b.make, model: b.model, rego: b.rego, state: b.state, daily_rate: b.daily_rate, clash: null });
+    if (selCar && !rateTouched && !$('#rate', el).value) { const c = avail.find((x) => x.id == selCar); if (c) { $('#rate', el).value = c.daily_rate; $('#bond', el).value = c.bond || ''; } }
+    drawCars(); sumDraw();
+  };
+  $$('input[type=datetime-local]', el).forEach((i) => (i.onchange = loadAvail));
+  $('#rate', el).oninput = () => { rateTouched = true; };
+  form.addEventListener('input', sumDraw);
+  $('#csel', el).onchange = (e) => $('#newc', el).classList.toggle('hidden', e.target.value !== 'new');
+  loadAvail();
+  $('#save', el).onclick = async () => {
+    if (!form.reportValidity()) return;
+    const o = formObj(form);
+    const err = (msg) => { $('#berr', el).innerHTML = `<div class="alert bad">${esc(msg)}</div>`; el.scrollTo(0, 0); };
+    if (!selCar) return err('Please choose a car.');
+    o.car_id = selCar;
+    if (o.customer_id === 'new') {
+      o.customer = Object.fromEntries($$('[data-c]', el).map((i) => [i.dataset.c, i.value]));
+      if (!o.customer.name) return err('Enter the new customer’s name.');
+      delete o.customer_id;
+    } else if (!o.customer_id) return err('Please choose a customer.');
+    const btn = $('#save', el); btn.disabled = true;
+    try {
+      if (b) { await api('/api/bookings/' + b.id, { method: 'PUT', body: o }); m.close(); toast('Booking updated', 'ok'); }
+      else {
+        const r = await api('/api/bookings', { method: 'POST', body: o });
+        m.close();
+        const em = r.email?.status;
+        toast(`Booking ${r.ref} confirmed` + (em === 'sent' ? ' · confirmation emailed' : em && em !== 'not requested' ? ` · email ${em}: ${r.email.error || ''}` : ''), em === 'sent' || em === 'not requested' ? 'ok' : '');
+        openBookingDetail(r.id);
+      }
+      refresh();
+    } catch (e) { btn.disabled = false; err(e.message); if (e.status === 409) loadAvail(); }
+  };
+}
+
+async function openBookingDetail(id) {
+  const b = await api('/api/bookings/' + id);
+  const own = isOwner();
+  const m = modal({ title: `Booking ${esc(b.ref)} ${statusPill(b.status)}`, body: `
+    <div class="grid g2" style="gap:14px;margin-bottom:14px">
+      <div class="card pad"><h3>Customer</h3><div style="margin-top:6px"><a href="#/customer/${b.customer_id}" data-close><b>${esc(b.customer_name)}</b></a></div>
+        <div class="small">${esc(b.customer_email || 'no email')}<br>${esc(b.customer_phone || '')}${b.licence_no ? `<br>Licence ${esc(b.licence_no)} ${esc(b.licence_state || '')}` : ''}</div></div>
+      <div class="card pad"><h3>Vehicle</h3><div style="margin-top:6px"><a href="#/car/${b.car_id}" data-close><b>${esc(b.year || '')} ${esc(b.make)} ${esc(b.model)}</b></a></div><div style="margin-top:4px">${plate(b)}</div></div>
+    </div>
+    <div class="summary">
+      <div class="line"><span>Pick-up</span><b>${fmtDT(b.start_at)}${b.pickup_location ? ' · ' + esc(b.pickup_location) : ''}</b></div>
+      <div class="line"><span>Return</span><b>${fmtDT(b.end_at)}</b></div>
+      <div class="line"><span>${b.days} day${b.days === 1 ? '' : 's'} × ${money(b.daily_rate)}</span><span>${money(b.days * b.daily_rate)}</span></div>
+      ${b.extras ? `<div class="line"><span>Extras</span><span>${money(b.extras)}</span></div>` : ''}${b.discount ? `<div class="line"><span>Discount</span><span>−${money(b.discount)}</span></div>` : ''}
+      <div class="line tot"><span>Total</span><span>${money(b.total)}</span></div>
+      <div class="line"><span>Paid ${payPill(b.payment_status)}</span><span>${money(b.amount_paid)}</span></div>
+      ${b.bond ? `<div class="line"><span>Bond (refundable)</span><span>${money(b.bond)}</span></div>` : ''}
+    </div>
+    ${b.notes ? `<p class="small"><b>Notes:</b> ${esc(b.notes)}</p>` : ''}
+    <p class="small muted">Booked by <b>${esc(b.booked_by_name)}</b> (${esc(b.booked_by_role)}) on ${fmtDT(b.created_at.replace(' ', 'T') + 'Z')}</p>`,
+    foot: `${own ? '<button class="danger ghost" id="del" style="margin-right:auto">Delete</button>' : ''}
+      ${b.status === 'confirmed' ? '<button id="pick">Mark picked up</button>' : ''}${['confirmed', 'active'].includes(b.status) ? '<button id="ret">Mark returned</button>' : ''}
+      ${b.status !== 'cancelled' ? '<button class="danger" id="can">Cancel booking</button>' : ''}
+      <button id="em">Email confirmation</button><a class="btn" target="_blank" href="/receipt/${b.id}">Receipt / print</a><button class="primary" id="ed">Edit</button>` });
+  const setStatus = async (status, extra = {}) => {
+    try { await api('/api/bookings/' + b.id, { method: 'PUT', body: { status, ...extra } }); m.close(); toast('Booking updated', 'ok'); refresh(); } catch (e) { toast(e.message, 'bad'); }
+  };
+  $('#pick', m.el)?.addEventListener('click', () => setStatus('active'));
+  $('#ret', m.el)?.addEventListener('click', () => setStatus('completed'));
+  $('#can', m.el)?.addEventListener('click', async () => { if (await confirmBox(`Cancel booking ${esc(b.ref)} for ${esc(b.customer_name)}? The car becomes free for these dates.`, 'Cancel booking')) setStatus('cancelled'); });
+  $('#em', m.el).onclick = async () => { const r = await api(`/api/bookings/${b.id}/email`, { method: 'POST' }); toast(r.status === 'sent' ? 'Confirmation emailed to ' + b.customer_email : `Not sent: ${r.error}`, r.status === 'sent' ? 'ok' : 'bad'); };
+  $('#ed', m.el).onclick = () => { m.close(); openBookingForm({ booking: b }); };
+  $('#del', m.el)?.addEventListener('click', async () => { if (await confirmBox(`Permanently delete ${esc(b.ref)}? It will disappear from income reports. (Use Cancel instead to keep a record.)`, 'Delete')) { await api('/api/bookings/' + b.id, { method: 'DELETE' }); m.close(); toast('Deleted'); refresh(); } });
+}
+
+// ---------------- schedule ----------------
+let schedStart = addDays(today(), -2);
+async function viewSchedule(v) {
+  const N = window.innerWidth < 900 ? 14 : 21, CW = 44;
+  const end = addDays(schedStart, N);
+  const [cars, bookings] = await Promise.all([api('/api/cars'), api(`/api/bookings?from=${schedStart}T00:00&to=${end}`)]);
+  const active = cars.filter((c) => c.status !== 'retired');
+  const days = [...Array(N)].map((_, i) => addDays(schedStart, i));
+  const d0 = new Date(schedStart + 'T00:00:00');
+  v.innerHTML = `<div class="page-head"><div><h1>Schedule</h1><div class="sub">Click an empty day to book that car. Bookings can never overlap.</div></div><span class="spacer"></span>
+    <button id="prev">←</button><button id="tdy">Today</button><button id="next">→</button><button class="primary" id="nb">+ New booking</button></div>
+    <div class="card sched"><table><tr><th class="carcol">Car</th>${days.map((d) => { const dt = new Date(d + 'T00:00:00'); const we = [0, 6].includes(dt.getDay());
+      return `<th class="${d === today() ? 'today' : we ? 'we' : ''}" style="width:${CW}px">${dt.toLocaleDateString('en-AU', { weekday: 'narrow' })}<br>${dt.getDate()}${dt.getDate() === 1 || d === schedStart ? '<br>' + dt.toLocaleDateString('en-AU', { month: 'short' }) : ''}</th>`; }).join('')}</tr>
+    ${active.map((c) => {
+      const bars = bookings.filter((b) => b.car_id === c.id && b.status !== 'cancelled').map((b) => {
+        const x0 = Math.max(0, (new Date(b.start_at) - d0) / 86400000), x1 = Math.min(N, (new Date(b.end_at) - d0) / 86400000);
+        if (x1 <= 0 || x0 >= N) return '';
+        return `<div class="bk ${b.status}" data-bk="${b.id}" title="${esc(b.ref)} · ${esc(b.customer_name)} · ${fmtDT(b.start_at)} → ${fmtDT(b.end_at)}" style="left:${x0 * CW + 1}px;width:${Math.max(8, (x1 - x0) * CW - 2)}px">${esc(b.customer_name)}</div>`;
+      }).join('');
+      return `<tr><td class="carcol"><a href="#/car/${c.id}"><b>${esc(c.make)} ${esc(c.model)}</b></a><br>${plate(c)} ${c.status === 'maintenance' ? '<span class="pill warn">maint.</span>' : ''}</td>
+        ${days.map((d, i) => `<td class="cell ${[0, 6].includes(new Date(d + 'T00:00:00').getDay()) ? 'we' : ''}" data-car="${c.id}" data-day="${d}" ${c.status !== 'available' ? 'style="cursor:not-allowed"' : ''}>${i === 0 ? bars : ''}</td>`).join('')}</tr>`;
+    }).join('') || `<tr><td class="carcol empty" colspan="${N + 1}">Add cars to see the schedule.</td></tr>`}</table></div>
+    <div class="legend" style="margin-top:10px"><span><i style="background:var(--brand-2)"></i>Confirmed</span><span><i style="background:var(--accent)"></i>On hire</span><span><i style="background:var(--c-done)"></i>Completed</span></div>`;
+  $('#prev').onclick = () => { schedStart = addDays(schedStart, -7); refresh(); };
+  $('#next').onclick = () => { schedStart = addDays(schedStart, 7); refresh(); };
+  $('#tdy').onclick = () => { schedStart = addDays(today(), -2); refresh(); };
+  $('#nb').onclick = () => openBookingForm({});
+  $$('.bk', v).forEach((x) => (x.onclick = (e) => { e.stopPropagation(); openBookingDetail(x.dataset.bk); }));
+  $$('td.cell', v).forEach((td) => (td.onclick = (e) => {
+    if (e.target.closest('.bk')) return;
+    const car = active.find((c) => c.id == td.dataset.car);
+    if (car.status !== 'available') return toast('This car is in maintenance', 'bad');
+    openBookingForm({ car_id: car.id, start: td.dataset.day + 'T10:00' });
+  }));
+}
+
+// ---------------- customers ----------------
+function openCustomerForm(c = null) {
+  const f = (n, l, t = 'text', x = '') => `<div class="field"><label>${l}</label><input name="${n}" type="${t}" value="${esc(c?.[n] ?? '')}" ${x}></div>`;
+  const m = modal({ title: c ? 'Edit customer' : 'New customer', body: `<form id="cuf"><div id="cuerr"></div><div class="form-grid">
+    ${f('name', 'Full name *', 'text', 'required')}${f('email', 'Email', 'email')}${f('phone', 'Phone')}${f('licence_no', 'Driver licence no.')}
+    <div class="field"><label>Licence state</label><select name="licence_state">${STATES.map((s) => `<option ${c?.licence_state === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+    ${f('licence_expiry', 'Licence expiry', 'date')}<div class="field full">${'<label>Address</label>'}<input name="address" value="${esc(c?.address || '')}"></div>
+    <div class="field full"><label>Notes</label><textarea name="notes">${esc(c?.notes || '')}</textarea></div></div></form>`,
+    foot: `<button data-close>Cancel</button><button class="primary" id="ok">Save</button>` });
+  $('#ok', m.el).onclick = async () => {
+    const fm = $('#cuf', m.el); if (!fm.reportValidity()) return;
+    try {
+      if (c) await api('/api/customers/' + c.id, { method: 'PUT', body: formObj(fm) });
+      else await api('/api/customers', { method: 'POST', body: formObj(fm) });
+      m.close(); toast('Customer saved', 'ok'); refresh();
+    } catch (e) { $('#cuerr', m.el).innerHTML = `<div class="alert bad">${esc(e.message)}</div>`; }
+  };
+}
+async function viewCustomers(v) {
+  v.innerHTML = `<div class="page-head"><div><h1>Customers</h1></div><span class="spacer"></span><input id="q" class="search" placeholder="Search name, phone, email, licence…"><button class="primary" id="add">+ New customer</button></div><div class="card" id="list"></div>`;
+  const own = isOwner();
+  const load = async () => {
+    const rows = await api('/api/customers?q=' + encodeURIComponent($('#q').value));
+    $('#list').innerHTML = rows.length ? `<div style="overflow-x:auto"><table class="t"><tr><th>Name</th><th>Phone</th><th class="hide-m">Email</th><th class="hide-m">Licence</th><th class="right">Bookings</th>${own ? '<th class="right">Spent</th>' : ''}<th>Last booking</th></tr>
+      ${rows.map((c) => `<tr class="click" data-id="${c.id}"><td><b>${esc(c.name)}</b></td><td>${esc(c.phone || '')}</td><td class="hide-m">${esc(c.email || '')}</td><td class="hide-m">${esc(c.licence_no || '')} ${esc(c.licence_no ? c.licence_state || '' : '')}</td>
+      <td class="right">${c.bookings_count}</td>${own ? `<td class="right num">${money0(c.spent)}</td>` : ''}<td class="small">${c.last_booking ? fmtD(c.last_booking.slice(0, 10)) : '—'}</td></tr>`).join('')}</table></div>` : '<div class="empty">No customers yet.</div>';
+    $$('[data-id]', v).forEach((r) => (r.onclick = () => (location.hash = '#/customer/' + r.dataset.id)));
+  };
+  let t; $('#q').oninput = () => { clearTimeout(t); t = setTimeout(load, 250); };
+  $('#add').onclick = () => openCustomerForm();
+  load();
+}
+async function viewCustomer(v, id) {
+  const c = await api('/api/customers/' + id);
+  const own = isOwner();
+  const live = c.bookings.filter((b) => b.status !== 'cancelled');
+  v.innerHTML = `<div class="page-head"><div><a href="#/customers" class="small">← Customers</a><h1 style="margin-top:4px">${esc(c.name)}</h1>
+    <div class="sub">${[c.phone, c.email].filter(Boolean).map(esc).join(' · ')}</div></div><span class="spacer"></span>
+    ${own ? '<button class="danger" id="del">Delete</button>' : ''}<button id="ed">Edit</button><button class="primary" id="bk">+ New booking</button></div>
+    <div class="grid g4" style="margin-bottom:16px"><div class="card kpi"><div class="l">Bookings</div><div class="v">${live.length}</div></div>
+    ${own ? `<div class="card kpi"><div class="l">Total spent</div><div class="v">${money0(live.reduce((a, b) => a + b.total, 0))}</div></div>` : ''}
+    <div class="card kpi"><div class="l">Licence</div><div class="v" style="font-size:17px">${esc(c.licence_no || '—')} ${esc(c.licence_no ? c.licence_state || '' : '')}</div><div class="s">${c.licence_expiry ? 'Expires ' + fmtD(c.licence_expiry) : ''}</div></div>
+    <div class="card kpi"><div class="l">Address</div><div class="s" style="font-size:14px;color:var(--ink)">${esc(c.address || '—')}</div></div></div>
+    <div class="card"><div class="card-head"><h2>Booking history</h2></div>${c.bookings.length ? `<table class="t"><tr><th>Ref</th><th>Car</th><th>Dates</th><th class="right">Total</th><th>Status</th></tr>
+      ${c.bookings.map((b) => `<tr class="click" data-bk="${b.id}"><td>${esc(b.ref)}</td><td>${esc(b.make)} ${esc(b.model)} <span class="muted">${esc(b.rego)}</span></td><td class="small">${fmtDT(b.start_at)} → ${fmtDT(b.end_at)}</td><td class="right num">${money(b.total)}</td><td>${statusPill(b.status)}</td></tr>`).join('')}</table>` : '<div class="empty">No bookings yet.</div>'}</div>`;
+  $('#ed').onclick = () => openCustomerForm(c);
+  $('#bk').onclick = () => openBookingForm({ customer_id: c.id });
+  $('#del')?.addEventListener('click', async () => { if (await confirmBox(`Delete customer ${esc(c.name)}?`, 'Delete')) { try { await api('/api/customers/' + c.id, { method: 'DELETE' }); location.hash = '#/customers'; } catch (e) { toast(e.message, 'bad'); } } });
+  $$('[data-bk]', v).forEach((r) => (r.onclick = () => openBookingDetail(r.dataset.bk)));
+}
+
+// ---------------- reports ----------------
+const R = { period: 'month', from: '', to: '', car_id: '' };
+async function viewReports(v) {
+  const cars = await api('/api/cars');
+  const qs = () => new URLSearchParams(Object.entries(R).filter(([, x]) => x)).toString();
+  const r = await api('/api/reports?' + qs());
+  R.from = r.from; R.to = r.to;
+  const T = r.totals;
+  const maxV = Math.max(1, ...r.rows.map((x) => Math.max(x.income, x.expenses)));
+  const W = 900, H = 240, P = 36, bw = (W - P - 10) / r.rows.length;
+  const chart = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+    ${[0, 0.25, 0.5, 0.75, 1].map((f) => `<line x1="${P}" x2="${W}" y1="${H - 24 - f * (H - 40)}" y2="${H - 24 - f * (H - 40)}" style="stroke:var(--grid)"/><text x="${P - 4}" y="${H - 20 - f * (H - 40)}" font-size="10" text-anchor="end" style="fill:var(--ink-3)">${f ? '$' + Math.round((maxV * f) / 100) / 10 + 'k' : '0'}</text>`).join('')}
+    ${r.rows.map((x, i) => { const gx = P + i * bw, w = Math.min(22, bw * 0.34), hI = (x.income / maxV) * (H - 40), hE = (x.expenses / maxV) * (H - 40);
+      return `<g><title>${x.label}: income ${money(x.income)}, costs ${money(x.expenses)}</title><rect x="${gx + bw / 2 - w - 1}" y="${H - 24 - hI}" width="${w}" height="${hI}" rx="3" style="fill:var(--c-income)"/>
+      <rect x="${gx + bw / 2 + 1}" y="${H - 24 - hE}" width="${w}" height="${hE}" rx="3" style="fill:var(--c-cost)"/>
+      ${r.rows.length <= 16 || i % 2 === 0 ? `<text x="${gx + bw / 2}" y="${H - 8}" font-size="10" text-anchor="middle" style="fill:var(--ink-3)">${r.period === 'month' ? x.label.slice(0, 3) + ' ' + x.key.slice(2, 4) : x.key.slice(8) + '/' + x.key.slice(5, 7)}</text>` : ''}</g>`; }).join('')}</svg>`;
+  v.innerHTML = `<div class="page-head"><div><h1>Income reports</h1><div class="sub">${fmtD(r.from)} – ${fmtD(r.to)}${R.car_id ? ' · ' + esc(cars.find((c) => c.id == R.car_id)?.rego || '') : ' · all cars'}</div></div><span class="spacer"></span>
+    <a class="btn" href="/api/reports.csv?${qs()}">Export CSV</a></div>
+    <div class="card pad no-print" style="margin-bottom:16px"><div class="row">
+      <div class="seg" id="per"><button data-p="week" class="${R.period === 'week' ? 'on' : ''}">Weekly</button><button data-p="month" class="${R.period === 'month' ? 'on' : ''}">Monthly</button></div>
+      <label style="margin:0">From</label><input type="date" id="from" value="${r.from}" style="width:auto"><label style="margin:0">To</label><input type="date" id="to" value="${r.to}" style="width:auto">
+      <select id="car" style="width:auto"><option value="">All cars</option>${cars.map((c) => `<option value="${c.id}" ${R.car_id == c.id ? 'selected' : ''}>${esc(c.make)} ${esc(c.model)} · ${esc(c.rego)}</option>`).join('')}</select>
+      <span class="spacer"></span><div class="seg" id="quick"><button data-q="tw">This week</button><button data-q="tm">This month</button><button data-q="ly">Last 12 months</button><button data-q="fy">This FY</button></div></div></div>
+    <div class="grid g4" style="margin-bottom:16px">
+      <div class="card kpi"><div class="l">Income</div><div class="v">${money0(T.income)}</div><div class="s">${T.bookings} bookings · ${T.days} hire days</div></div>
+      <div class="card kpi"><div class="l">Collected</div><div class="v">${money0(T.collected)}</div><div class="s">${money0(T.income - T.collected)} outstanding</div></div>
+      <div class="card kpi"><div class="l">Running costs</div><div class="v">${money0(T.expenses)}</div><div class="s">service, rego, insurance…</div></div>
+      <div class="card kpi ${T.net < 0 ? 'neg' : ''}"><div class="l">Net</div><div class="v">${money0(T.net)}</div><div class="s">${T.income ? Math.round((T.net / T.income) * 100) + '% margin' : ''}</div></div></div>
+    <div class="card pad chart" style="margin-bottom:16px"><div class="row" style="margin-bottom:8px"><h2>${R.period === 'week' ? 'Weekly' : 'Monthly'} income vs costs</h2><span class="spacer"></span>
+      <div class="legend"><span><i style="background:var(--c-income)"></i>Income</span><span><i style="background:var(--c-cost)"></i>Running costs</span></div></div>${chart}</div>
+    <div class="grid g2">
+      <div class="card"><div class="card-head"><h2>By ${R.period}</h2></div><div style="overflow-x:auto"><table class="t"><tr><th>${R.period === 'week' ? 'Week' : 'Month'}</th><th class="right">Bookings</th><th class="right">Income</th><th class="right">Costs</th><th class="right">Net</th></tr>
+        ${r.rows.slice().reverse().map((x) => `<tr><td>${x.label}</td><td class="right">${x.bookings}</td><td class="right num">${money(x.income)}</td><td class="right num">${money(x.expenses)}</td><td class="right num" style="${x.net < 0 ? 'color:var(--bad)' : ''}">${money(x.net)}</td></tr>`).join('')}
+        <tfoot><tr><td>Total</td><td class="right">${T.bookings}</td><td class="right num">${money(T.income)}</td><td class="right num">${money(T.expenses)}</td><td class="right num">${money(T.net)}</td></tr></tfoot></table></div></div>
+      <div class="card"><div class="card-head"><h2>By car</h2></div>${r.byCar.length ? `<div style="overflow-x:auto"><table class="t"><tr><th>Car</th><th class="right">Bookings</th><th class="right">Days</th><th class="right">Income</th><th class="right">Costs</th><th class="right">Net</th></tr>
+        ${r.byCar.map((c) => `<tr class="click" onclick="location.hash='#/car/${c.car_id}'"><td><b>${esc(c.car)}</b><div class="small muted">${esc(c.rego)}</div></td><td class="right">${c.bookings}</td><td class="right">${c.days}</td><td class="right num">${money0(c.income)}</td><td class="right num">${money0(c.expenses)}</td><td class="right num" style="${c.net < 0 ? 'color:var(--bad)' : ''}">${money0(c.net)}</td></tr>`).join('')}</table></div>` : '<div class="empty">No activity in this range.</div>'}</div>
+    </div>
+    <p class="small muted">Income is counted on the booking's pick-up date. Cancelled bookings are excluded. Costs are counted on the date they were paid.</p>`;
+  $$('#per button').forEach((b) => (b.onclick = () => { R.period = b.dataset.p; R.from = ''; R.to = ''; refresh(); }));
+  $('#from').onchange = (e) => { R.from = e.target.value; refresh(); };
+  $('#to').onchange = (e) => { R.to = e.target.value; refresh(); };
+  $('#car').onchange = (e) => { R.car_id = e.target.value; refresh(); };
+  $$('#quick button').forEach((b) => (b.onclick = () => {
+    const d = new Date(), t = today();
+    if (b.dataset.q === 'tw') { R.period = 'week'; R.from = addDays(t, -((d.getDay() + 6) % 7)); R.to = addDays(R.from, 6); }
+    if (b.dataset.q === 'tm') { R.period = 'week'; R.from = t.slice(0, 8) + '01'; R.to = ymd(new Date(d.getFullYear(), d.getMonth() + 1, 0)); }
+    if (b.dataset.q === 'ly') { R.period = 'month'; R.from = ''; R.to = ''; }
+    if (b.dataset.q === 'fy') { R.period = 'month'; const y = d.getMonth() >= 6 ? d.getFullYear() : d.getFullYear() - 1; R.from = `${y}-07-01`; R.to = `${y + 1}-06-30`; }
+    refresh();
+  }));
+}
+
+// ---------------- settings ----------------
+let setTab = 'company';
+async function viewSettings(v) {
+  const s = await api('/api/settings');
+  S.settings = s;
+  v.innerHTML = `<div class="page-head"><h1>Settings</h1></div>
+    <div class="tabs">${[['company', 'Company & receipts'], ['reminders', 'Reminders & email'], ['users', 'Users'], ['log', 'Email log']].map(([k, l]) => `<a data-t="${k}" class="${setTab === k ? 'on' : ''}">${l}</a>`).join('')}</div><div id="tab"></div>`;
+  $$('.tabs a').forEach((a) => (a.onclick = () => { setTab = a.dataset.t; viewSettings(v); }));
+  const T = $('#tab');
+  if (setTab === 'company') {
+    T.innerHTML = `<div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr)"><form class="card pad" id="sf"><p class="small muted" style="margin-top:0">These details appear on every booking confirmation email and printed receipt.</p><div class="form-grid">
+      <div class="field"><label>Company / trading name</label><input name="company_name" value="${esc(s.company_name)}" required></div>
+      <div class="field"><label>ABN</label><input name="abn" value="${esc(s.abn)}" placeholder="12 345 678 901"></div>
+      <div class="field"><label>Phone</label><input name="phone" value="${esc(s.phone)}"></div><div class="field"><label>Email</label><input name="email" type="email" value="${esc(s.email)}"></div>
+      <div class="field"><label>Website</label><input name="website" value="${esc(s.website)}"></div><div class="field"><label>Address</label><input name="address" value="${esc(s.address)}"></div>
+      <div class="field full"><label class="check"><input type="checkbox" name="gst_registered" ${s.gst_registered === '1' ? 'checked' : ''}> Registered for GST (prices include GST; receipt shows GST amount and “Tax invoice”)</label></div>
+      <div class="field full"><label>Terms printed on receipts</label><textarea name="booking_terms">${esc(s.booking_terms)}</textarea></div></div>
+      <button class="primary">Save company details</button></form>
+      <div class="card pad"><h3>Logo</h3><div style="margin:12px 0;min-height:80px;display:grid;place-items:center;background:var(--sunk);border-radius:10px;padding:12px">${s.logo ? `<img src="${esc(s.logo)}" style="max-height:90px;max-width:100%">` : '<span class="muted">No logo yet</span>'}</div>
+      <input type="file" id="logo" accept="image/*"><p class="small muted">PNG with a transparent background looks best.</p></div></div>`;
+    $('#sf').onsubmit = async (e) => { e.preventDefault(); const o = formObj(e.target); o.gst_registered = o.gst_registered ? '1' : '0'; S.settings = await api('/api/settings', { method: 'PUT', body: o }); toast('Saved', 'ok'); renderShell(); route(); };
+    $('#logo').onchange = async (e) => { const fd = new FormData(); fd.append('logo', e.target.files[0]); try { S.settings = await api('/api/settings/logo', { method: 'POST', body: fd }); toast('Logo updated', 'ok'); renderShell(); route(); } catch (err) { toast(err.message, 'bad'); } };
+  }
+  if (setTab === 'reminders') {
+    T.innerHTML = `<form class="card pad" id="rf" style="max-width:640px">
+      ${s.smtp_configured ? '<div class="alert info">✓ Email sending is configured.</div>' : '<div class="alert warn"><b>Email sending is not set up yet.</b> Add your SMTP details to the <code>.env</code> file and restart. Until then, emails are saved in the Email log but not delivered.</div>'}
+      <div class="form-grid"><div class="field"><label>Send rego / insurance reminders this many days before expiry</label><input type="number" min="1" max="120" name="reminder_days" value="${esc(s.reminder_days)}"></div>
+      <div class="field"><label>Send reminders to (email)</label><input type="email" name="reminder_email" value="${esc(s.reminder_email)}" placeholder="${esc(s.email || 'you@company.com.au')}"></div></div>
+      <p class="small muted">The check runs automatically every morning at 8am. Each expiry is emailed once; when you record a renewal the reminder resets for the new date.</p>
+      <div class="row"><button class="primary">Save</button><button type="button" id="run">Send reminder email now</button></div></form>`;
+    $('#rf').onsubmit = async (e) => { e.preventDefault(); S.settings = await api('/api/settings', { method: 'PUT', body: formObj(e.target) }); toast('Saved', 'ok'); };
+    $('#run').onclick = runReminderNow;
+  }
+  if (setTab === 'users') {
+    const users = await api('/api/users');
+    T.innerHTML = `<div class="card"><div class="card-head"><h2>Users</h2><span class="muted small">Owners see everything. Agents can manage bookings &amp; customers but not costs, income or settings.</span><span class="spacer"></span><button class="primary sm" id="add">+ Add user</button></div>
+      <table class="t"><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th></th></tr>${users.map((u) => `<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.email)}</td><td>${u.role === 'owner' ? 'Owner' : 'Agent'}</td><td>${u.active ? '<span class="pill ok">active</span>' : '<span class="pill grey">disabled</span>'}</td><td class="right"><button class="sm" data-u="${u.id}">Edit</button></td></tr>`).join('')}</table></div>`;
+    const form = (u) => {
+      const m = modal({ title: u ? 'Edit user' : 'Add user', size: 'narrow', body: `<form id="uf"><div id="uerr"></div>
+        <div class="field"><label>Name</label><input name="name" required value="${esc(u?.name || '')}"></div><div class="field"><label>Email (login)</label><input name="email" type="email" required value="${esc(u?.email || '')}"></div>
+        <div class="field"><label>Role</label><select name="role"><option value="agent" ${u?.role === 'agent' ? 'selected' : ''}>Booking agent</option><option value="owner" ${u?.role === 'owner' ? 'selected' : ''}>Owner</option></select></div>
+        <div class="field"><label>${u ? 'New password (leave blank to keep)' : 'Password'}</label><input name="password" type="password" minlength="6" ${u ? '' : 'required'}></div>
+        ${u ? `<label class="check"><input type="checkbox" name="active" ${u.active ? 'checked' : ''}> Active (can log in)</label>` : ''}</form>`,
+        foot: `<button data-close>Cancel</button><button class="primary" id="ok">Save</button>` });
+      $('#ok', m.el).onclick = async () => {
+        const f = $('#uf', m.el); if (!f.reportValidity()) return;
+        try { await api(u ? '/api/users/' + u.id : '/api/users', { method: u ? 'PUT' : 'POST', body: formObj(f) }); m.close(); toast('Saved', 'ok'); viewSettings(v); }
+        catch (e) { $('#uerr', m.el).innerHTML = `<div class="alert bad">${esc(e.message)}</div>`; }
+      };
+    };
+    $('#add').onclick = () => form();
+    $$('[data-u]').forEach((b) => (b.onclick = () => form(users.find((u) => u.id == b.dataset.u))));
+  }
+  if (setTab === 'log') {
+    const log = await api('/api/email-log');
+    T.innerHTML = `<div class="card">${log.length ? `<table class="t"><tr><th>When</th><th>Type</th><th>To</th><th>Subject</th><th>Status</th><th></th></tr>
+      ${log.map((l) => `<tr><td class="small">${fmtDT(l.created_at.replace(' ', 'T') + 'Z')}</td><td>${esc(l.kind)}</td><td>${esc(l.to_addr)}</td><td>${esc(l.subject)}</td>
+      <td><span class="pill ${l.status === 'sent' ? 'ok' : l.status === 'failed' ? 'bad' : 'warn'}" title="${esc(l.error || '')}">${esc(l.status)}</span>${l.error ? `<div class="small muted">${esc(l.error)}</div>` : ''}</td>
+      <td><a class="btn sm" target="_blank" href="/api/email-log/${l.id}">View</a></td></tr>`).join('')}</table>` : '<div class="empty">No emails yet.</div>'}</div>`;
+  }
+}
+
+
+{
+  const btns = document.querySelectorAll('#as button');
+  btns.forEach((b) => (b.onclick = () => {
+    window.__demoLogin(b.dataset.r);
+    btns.forEach((x) => x.classList.toggle('on', x === b));
+    location.hash = '';
+    boot();
+  }));
+  boot();
+}
+</script>
+</body>
+</html>
